@@ -1,6 +1,6 @@
 # Final implementation report: full codebase review (2026-11-27)
 
-Source: [REVIEW-REPORT-2026-11-27.md](REVIEW-REPORT-2026-11-27.md) and [IMPLEMENTATION-PLAN-2026-11-27.md](IMPLEMENTATION-PLAN-2026-11-27.md). Approval: on 2026-11-28 the owner asked for every finding in every batch, including Low and Informational. Work was done on `main`'s working tree at `a05d5f2`, in the main checkout, with no commits, pushes or deployments. Hosted Supabase and Vercel were not changed.
+Source: [REVIEW-REPORT-2026-11-27.md](REVIEW-REPORT-2026-11-27.md) and [IMPLEMENTATION-PLAN-2026-11-27.md](IMPLEMENTATION-PLAN-2026-11-27.md). Approval: on 2026-11-28 the owner asked for every finding in every batch, including Low and Informational. Work was done on `main`'s working tree at `a05d5f2`, in the main checkout, with no commits, pushes or deployments at that time (it was later delivered in small pull requests, see the 2026-11-28 report). Hosted Supabase and Vercel were not changed by this work.
 
 This file is named with a date because `FINAL-IMPLEMENTATION-REPORT.md` still holds the earlier media review.
 
