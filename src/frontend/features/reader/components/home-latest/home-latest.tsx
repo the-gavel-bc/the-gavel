@@ -21,6 +21,7 @@ export function HomeLatest({ articles }: { articles: PublicArticleCard[] }) {
         {articles.map((article) => (
           <li key={article.id}>
             <Link
+              prefetch={false}
               className={styles.story}
               href={`/articles/${encodeURIComponent(article.slug)}`}
               aria-label={article.title}

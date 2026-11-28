@@ -53,6 +53,7 @@ function inline(items?: DraftInline[]): ReactNode {
             rel="noopener noreferrer nofollow"
           >
             {text}
+            <span className={styles.srOnly}> (opens in a new tab)</span>
           </a>
         );
       else if (mark.type === "bold") text = <strong>{text}</strong>;

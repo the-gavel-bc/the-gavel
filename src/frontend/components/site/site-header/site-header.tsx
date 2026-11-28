@@ -7,7 +7,7 @@ export function SiteHeader({ sections = [] }: { sections?: PublicSection[] }) {
   return (
     <header className={styles.header}>
       <div className={styles.masthead}>
-        <Link className={styles.identity} href="/">
+        <Link prefetch={false} className={styles.identity} href="/">
           {/* Plain img: next/image adds an inline style attribute the CSP blocks. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

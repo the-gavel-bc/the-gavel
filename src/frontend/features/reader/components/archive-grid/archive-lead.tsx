@@ -12,6 +12,7 @@ export function ArchiveLead({ article }: { article: PublicArticleCard }) {
   return (
     <article className={styles.lead}>
       <Link
+        prefetch={false}
         className={styles.story}
         href={`/articles/${encodeURIComponent(article.slug)}`}
         aria-label={article.title}
@@ -30,7 +31,11 @@ export function ArchiveLead({ article }: { article: PublicArticleCard }) {
           )}
         </div>
       </Link>
-      <Link className={styles.section} href={sectionHref(article.section)}>
+      <Link
+        prefetch={false}
+        className={styles.section}
+        href={sectionHref(article.section)}
+      >
         {article.section.name}
       </Link>
     </article>

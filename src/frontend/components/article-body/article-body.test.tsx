@@ -49,6 +49,9 @@ it("renders semantic canonical text marks lists and quotes without raw HTML", ()
   expect(html).toContain("<blockquote>");
   expect(html).toContain('start="4"');
   expect(html).toContain('rel="noopener noreferrer nofollow"');
+  expect(html).toMatch(
+    /Marked.*<span[^>]*> \(opens in a new tab\)<\/span><\/a>/,
+  );
 });
 it("rejects malicious or unsupported content without rendering partial text", () => {
   for (const node of [

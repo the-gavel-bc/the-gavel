@@ -120,12 +120,16 @@ export function ReaderNavigation({ sections }: { sections: PublicSection[] }) {
           <nav aria-label="Primary navigation">
             <ul className={styles.links}>
               <li>
-                <Link href="/" aria-current={current("/")}>
+                <Link prefetch={false} href="/" aria-current={current("/")}>
                   Home
                 </Link>
               </li>
               <li>
-                <Link href="/about" aria-current={current("/about")}>
+                <Link
+                  prefetch={false}
+                  href="/about"
+                  aria-current={current("/about")}
+                >
                   About
                 </Link>
               </li>
@@ -168,6 +172,7 @@ export function ReaderNavigation({ sections }: { sections: PublicSection[] }) {
                     }}
                   >
                     <Link
+                      prefetch={false}
                       href={href}
                       aria-current={current(href)}
                       data-active={
@@ -205,6 +210,7 @@ export function ReaderNavigation({ sections }: { sections: PublicSection[] }) {
                           {items.map((item) => (
                             <li key={item.key}>
                               <Link
+                                prefetch={false}
                                 href={item.path}
                                 aria-current={current(item.path)}
                               >

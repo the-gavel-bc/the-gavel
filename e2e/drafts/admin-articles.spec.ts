@@ -141,7 +141,7 @@ test("back arrow returns to the filtered list it came from", async ({
     .getByRole("link", { name: `Edit draft: ${fixture.label} admin own` })
     .click();
   await expect(page.getByRole("heading", { name: "Edit draft" })).toBeVisible();
-  await page.getByRole("link", { name: "Back to Administration" }).click();
+  await page.getByRole("link", { name: "Back to All articles" }).click();
   await expect(page).toHaveURL(/search=admin\+own/);
   await expect(page.getByLabel("Search article titles")).toHaveValue(
     "admin own",

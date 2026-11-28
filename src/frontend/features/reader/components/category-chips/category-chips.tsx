@@ -10,6 +10,7 @@ export function CategoryChips({ archive }: { archive: PublicArchiveContext }) {
       <ul>
         <li>
           <Link
+            prefetch={false}
             href={sectionHref(section)}
             aria-current={!archive.category ? "page" : undefined}
           >
@@ -19,6 +20,7 @@ export function CategoryChips({ archive }: { archive: PublicArchiveContext }) {
         {section.categories.map((category) => (
           <li key={category.slug}>
             <Link
+              prefetch={false}
               href={`/sections/${section.slug}/categories/${category.slug}`}
               aria-current={
                 archive.category?.slug === category.slug ? "page" : undefined

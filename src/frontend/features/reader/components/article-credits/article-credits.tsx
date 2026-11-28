@@ -29,7 +29,7 @@ export function ArticleCredits({ article }: { article: ReaderArticle }) {
               <span key={`${person.slug ?? person.displayName}:${index}`}>
                 {index > 0 && ", "}
                 {person.slug ? (
-                  <Link href={`/authors/${person.slug}`}>
+                  <Link prefetch={false} href={`/authors/${person.slug}`}>
                     {person.displayName}
                   </Link>
                 ) : (
