@@ -45,7 +45,13 @@ beforeEach(() => {
   mocks.guard.mockResolvedValue({ ...access, role: "administrator" });
 });
 it("reads only safe admin summaries with filter-bound keyset pagination", async () => {
-  http.respond([row, { ...row, id: profileId }]);
+  const { owner, section, ...rest } = row;
+  const rpcRow = {
+    ...rest,
+    owner_name: owner.display_name,
+    section_name: section.name,
+  };
+  http.respond([rpcRow, { ...rpcRow, id: profileId }]);
   const result = await getAdminArticlesPage({
     status: "archived",
     search: "News",
@@ -60,13 +66,12 @@ it("reads only safe admin summaries with filter-bound keyset pagination", async 
   });
   expect(result.nextCursor).toEqual(expect.any(String));
   const url = new URL(String(http.network.mock.calls[0][0]));
-  expect(url.searchParams.get("status")).toBe("eq.archived");
-  expect(url.searchParams.get("title")).toBe("imatch.News");
-  expect(url.searchParams.get("select")).not.toMatch(
-    /content|excerpt|auth_user_id/,
-  );
-  expect(url.searchParams.get("order")).toBe("updated_at.desc,id.desc");
-  expect(url.searchParams.get("limit")).toBe("2");
+  expect(url.pathname).toMatch(/\/rpc\/search_admin_articles$/);
+  expect(JSON.parse(String(http.network.mock.calls[0][1]?.body))).toEqual({
+    p_search: "News",
+    p_limit: 2,
+    p_status: "archived",
+  });
   http.respond([]);
   expect(
     await getAdminArticlesPage({
@@ -137,8 +142,21 @@ it("rejects a cursor with changed search and preserves microseconds", async () =
   ).rejects.toThrow("Invalid admin article request.");
   http.respond([]);
   await getAdminArticlesPage({ cursor, search: "News" });
+  expect(JSON.parse(String(http.network.mock.calls[0][1]?.body))).toMatchObject(
+    { p_before_updated_at: updatedAt, p_before_id: articleId },
+  );
+});
+it("keeps the no-search list on the table path", async () => {
+  http.respond([row]);
+  await getAdminArticlesPage({ status: "archived", pageSize: 1 });
   const url = new URL(String(http.network.mock.calls[0][0]));
-  expect(url.searchParams.get("or")).toContain(updatedAt);
+  expect(url.pathname).toMatch(/\/articles$/);
+  expect(url.searchParams.get("status")).toBe("eq.archived");
+  expect(url.searchParams.get("title")).toBeNull();
+  expect(url.searchParams.get("select")).not.toMatch(
+    /content|excerpt|auth_user_id/,
+  );
+  expect(url.searchParams.get("order")).toBe("updated_at.desc,id.desc");
 });
 
 it("uses the checked homepage RPC and binds the cursor to its search", async () => {
