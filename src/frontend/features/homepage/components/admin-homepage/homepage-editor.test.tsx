@@ -273,3 +273,31 @@ it("searches punctuation literally through the story library", async () => {
   expect(mocks.list).toHaveBeenCalledWith({ search: "100%" });
   expect(await screen.findByText("100% turnout")).toBeVisible();
 });
+
+it("keeps keyboard focus on a live control after add, move and remove", async () => {
+  renderEditor(
+    { ...empty, featured: [story(3), story(4), story(5)] },
+    { items: [story(1)], nextCursor: null },
+  );
+  const button = (name: string) => screen.getByRole("button", { name });
+  // Move right: the same arrow keeps focus while it stays enabled.
+  await userEvent.click(button("Move Story 3 right in Featured News"));
+  expect(button("Move Story 3 right in Featured News")).toHaveFocus();
+  // At the edge the used arrow is disabled, so the opposite arrow takes focus.
+  await userEvent.click(button("Move Story 3 right in Featured News"));
+  expect(button("Move Story 3 left in Featured News")).toHaveFocus();
+  // Removing the first card focuses the next card's Remove; removing the last
+  // card falls back to the previous one.
+  await userEvent.click(button("Remove Story 4 from Featured News"));
+  expect(button("Remove Story 5 from Featured News")).toHaveFocus();
+  await userEvent.click(button("Remove Story 3 from Featured News"));
+  expect(button("Remove Story 5 from Featured News")).toHaveFocus();
+  // Emptying the row focuses its heading.
+  await userEvent.click(button("Remove Story 5 from Featured News"));
+  expect(document.activeElement).toBe(
+    screen.getByRole("heading", { name: /Featured News/ }),
+  );
+  // Adding from the library hands focus to the new card's Remove control.
+  await userEvent.click(button("Add Story 1 to Featured News"));
+  expect(button("Remove Story 1 from Featured News")).toHaveFocus();
+});

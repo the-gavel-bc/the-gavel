@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDraftNavigationGuard } from "@/frontend/components/dashboard/draft-navigation-guard/draft-navigation-guard";
 import { useConfirm } from "@/frontend/components/ui/confirm-dialog/use-confirm";
@@ -70,6 +70,19 @@ export function HomepageEditor({
   // from dragstart has rendered.
   const dragRef = useRef<DragState>(null);
   const busy = useRef(false);
+  // Controls can disappear or become disabled when an edit lands, which would
+  // drop keyboard focus to the page. The handler names the control that should
+  // hold focus next; it is focused once the new arrangement has rendered.
+  const root = useRef<HTMLDivElement>(null);
+  const focusKey = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const key = focusKey.current;
+    if (!key) return;
+    focusKey.current = null;
+    root.current
+      ?.querySelector<HTMLElement>(`[data-focus-key="${key}"]`)
+      ?.focus();
+  });
   const dirty = choiceKey(choices) !== choiceKey(baseline);
   useDraftNavigationGuard(dirty || pending || Boolean(retry));
   const blocked = pending || Boolean(retry);
@@ -87,16 +100,22 @@ export function HomepageEditor({
   }
   function add(story: Story, group: Group) {
     if (blocked) return;
-    apply(
-      addStory(choices, story, group),
-      `${story.title} added to ${groupLabel[group]}.`,
-    );
+    const outcome = addStory(choices, story, group);
+    // The library buttons for an added story become disabled, so focus moves
+    // to that story's Remove control in its new slot.
+    if (!outcome.error) focusKey.current = `remove:${story.id}`;
+    apply(outcome, `${story.title} added to ${groupLabel[group]}.`);
   }
   function remove(group: Group, index: number) {
     if (blocked) return;
     const story = group === "lead" ? choices.lead : choices[group][index];
     setNotice("");
     setResult(null);
+    const row = group === "lead" ? [] : choices[group];
+    const neighbour = row[index + 1] ?? row[index - 1];
+    focusKey.current = neighbour
+      ? `remove:${neighbour.id}`
+      : `heading:${group}`;
     setChoices(removeStory(choices, group, index));
     if (story)
       setAnnouncement(`${story.title} removed from ${groupLabel[group]}.`);
@@ -105,6 +124,13 @@ export function HomepageEditor({
     if (blocked) return;
     const next = shiftStory(choices, group, index, offset);
     if (next === choices) return;
+    // Keep focus on the same card; once it reaches an edge the control just
+    // used is disabled, so the opposite arrow takes focus.
+    const moved = index + offset;
+    const canContinue =
+      offset < 0 ? moved > 0 : moved < choices[group].length - 1;
+    const direction = offset < 0 === canContinue ? "left" : "right";
+    focusKey.current = `move:${choices[group][index].id}:${direction}`;
     setResult(null);
     setChoices(next);
     setAnnouncement(
@@ -205,7 +231,7 @@ export function HomepageEditor({
       : "";
   const saveError = result && !result.ok ? messages[result.code] : "";
   return (
-    <div className={styles.page}>
+    <div className={styles.page} ref={root}>
       <SlotBoard
         choices={choices}
         blocked={blocked}
