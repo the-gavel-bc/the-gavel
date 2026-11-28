@@ -16,13 +16,16 @@ vi.mock("@/backend/homepage/homepage-curation/homepage-curation", () => ({
 vi.mock("@/backend/homepage/homepage-curation/homepage-images", () => ({
   getHomepageImageUrls: mocks.images,
 }));
-vi.mock("@/backend/homepage/homepage-curation/homepage-stories-actions", () => ({
-  listHomepageStoriesAction: async () => ({
-    ok: true,
-    items: [],
-    nextCursor: null,
+vi.mock(
+  "@/backend/homepage/homepage-curation/homepage-stories-actions",
+  () => ({
+    listHomepageStoriesAction: async () => ({
+      ok: true,
+      items: [],
+      nextCursor: null,
+    }),
   }),
-}));
+);
 vi.mock(
   "@/frontend/features/homepage/components/admin-homepage/homepage-editor",
   () => ({

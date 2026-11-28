@@ -15,9 +15,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/backend/homepage/homepage-curation/homepage-actions", () => ({
   saveHomepageAction: mocks.save,
 }));
-vi.mock("@/backend/homepage/homepage-curation/homepage-stories-actions", () => ({
-  listHomepageStoriesAction: mocks.list,
-}));
+vi.mock(
+  "@/backend/homepage/homepage-curation/homepage-stories-actions",
+  () => ({
+    listHomepageStoriesAction: mocks.list,
+  }),
+);
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
