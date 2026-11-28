@@ -9,7 +9,7 @@ import { createServerSupabaseClient } from "@/backend/infrastructure/supabase/se
 import {
   isDatabaseTimestamp,
   isDraftUuid,
-} from "../../../shared/articles/draft-cursor/draft-cursor";
+} from "@/shared/articles/draft-cursor/draft-cursor";
 
 export type ReviewItem = {
   id: string;

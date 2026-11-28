@@ -8,7 +8,7 @@ import {
   parseInvitationResult,
   type InvitationCommand,
   type InvitationResult,
-} from "../../../shared/memberships/invitation-command/invitation-command";
+} from "@/shared/memberships/invitation-command/invitation-command";
 
 export async function manageInvitationAction(
   command: InvitationCommand,

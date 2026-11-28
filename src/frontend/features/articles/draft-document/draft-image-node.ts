@@ -2,7 +2,7 @@ import { Extension, Node, type Editor } from "@tiptap/core";
 import { dropCursor } from "@tiptap/pm/dropcursor";
 import { gapCursor } from "@tiptap/pm/gapcursor";
 import { NodeSelection, Plugin, TextSelection } from "@tiptap/pm/state";
-import { isDraftUuid } from "../../../../shared/articles/draft-contract/draft-contract";
+import { isDraftUuid } from "@/shared/articles/draft-contract/draft-contract";
 
 export type DraftImageAttrs = {
   assetId: string;

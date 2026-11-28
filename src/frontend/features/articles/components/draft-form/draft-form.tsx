@@ -24,13 +24,13 @@ import type {
 import type { DraftOptions } from "@/backend/articles/draft-options/draft-options";
 import { useDraftCommand, type DraftArticle } from "./use-draft-command";
 import styles from "./draft-form.module.css";
-import { DraftTaxonomyFields } from "../../../taxonomy/components/draft-taxonomy-fields/draft-taxonomy-fields";
-import { DraftContributorFields } from "../../../contributors/components/draft-contributor-fields/draft-contributor-fields";
+import { DraftTaxonomyFields } from "@/frontend/features/taxonomy/components/draft-taxonomy-fields/draft-taxonomy-fields";
+import { DraftContributorFields } from "@/frontend/features/contributors/components/draft-contributor-fields/draft-contributor-fields";
 import { draftMetadataErrors } from "@/shared/articles/draft-contract/draft-contract";
 import { draftSelectionErrors } from "@/frontend/features/articles/draft-selections/draft-selections";
 import { useDraftCategories } from "./use-draft-categories";
 import { DraftConflictPanel } from "../draft-conflict-panel/draft-conflict-panel";
-import { useDraftNavigationGuard } from "../../../../components/dashboard/draft-navigation-guard/draft-navigation-guard";
+import { useDraftNavigationGuard } from "@/frontend/components/dashboard/draft-navigation-guard/draft-navigation-guard";
 import buttonStyles from "@/frontend/components/ui/button/button.module.css";
 import { ArticleMedia } from "../article-media/article-media";
 import type { MainImage } from "@/backend/media/media-queries/media-queries";

@@ -8,7 +8,7 @@ import {
   parseHomepageResult,
   type HomepageCommand,
   type HomepageResult,
-} from "../../../shared/homepage/homepage-curation/homepage-command";
+} from "@/shared/homepage/homepage-curation/homepage-command";
 
 export async function saveHomepageAction(
   command: HomepageCommand,

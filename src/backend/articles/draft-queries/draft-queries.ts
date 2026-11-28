@@ -4,7 +4,7 @@ import {
   isValidDraftDocument,
   checkDraftStructure,
   type DraftInput,
-} from "../../../shared/articles/draft-contract/draft-contract";
+} from "@/shared/articles/draft-contract/draft-contract";
 import {
   loadDraftOptions,
   type DraftOptions,
@@ -17,7 +17,7 @@ import {
 import {
   articleCapabilities,
   type ArticleCapabilities,
-} from "../../../shared/articles/article-permissions/article-permissions";
+} from "@/shared/articles/article-permissions/article-permissions";
 import { connection } from "next/server";
 import { z } from "zod";
 import { requireActiveMembership } from "@/backend/auth/access/access";
@@ -27,7 +27,7 @@ import {
   encodeDraftCursor,
   isDatabaseTimestamp,
   isDraftUuid,
-} from "../../../shared/articles/draft-cursor/draft-cursor";
+} from "@/shared/articles/draft-cursor/draft-cursor";
 
 export type ArticleSummary = {
   id: string;

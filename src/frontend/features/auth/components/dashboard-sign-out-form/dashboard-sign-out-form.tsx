@@ -1,7 +1,7 @@
 "use client";
 import { useRef } from "react";
 import { Button } from "@/frontend/components/ui/button/button";
-import { useDraftLeaveCheck } from "../../../../components/dashboard/draft-navigation-guard/draft-navigation-guard";
+import { useDraftLeaveCheck } from "@/frontend/components/dashboard/draft-navigation-guard/draft-navigation-guard";
 export function DashboardSignOutForm({
   action,
 }: {

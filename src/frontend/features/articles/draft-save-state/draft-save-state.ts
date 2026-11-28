@@ -4,7 +4,7 @@ import type {
   SaveDraftCommand,
   DraftWriteResult,
   DraftFailure,
-} from "../../../../shared/articles/draft-contract/draft-contract";
+} from "@/shared/articles/draft-contract/draft-contract";
 import {
   draftContentKey,
   draftInputKeyWithContentKey,
