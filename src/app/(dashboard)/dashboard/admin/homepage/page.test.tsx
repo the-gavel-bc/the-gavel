@@ -16,7 +16,7 @@ vi.mock("@/backend/homepage/homepage-curation/homepage-curation", () => ({
 vi.mock("@/backend/homepage/homepage-curation/homepage-images", () => ({
   getHomepageImageUrls: mocks.images,
 }));
-vi.mock("@/backend/homepage/homepage-curation/homepage-stories-action", () => ({
+vi.mock("@/backend/homepage/homepage-curation/homepage-stories-actions", () => ({
   listHomepageStoriesAction: async () => ({
     ok: true,
     items: [],

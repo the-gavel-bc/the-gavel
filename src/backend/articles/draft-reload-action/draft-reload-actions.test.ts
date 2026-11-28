@@ -10,7 +10,7 @@ vi.mock("@/backend/auth/access/access", () => ({
 vi.mock("../draft-queries/draft-queries", () => ({
   getDraftEditorData: mocks.detail,
 }));
-import { reviewDraftAction } from "./draft-reload-action";
+import { reviewDraftAction } from "./draft-reload-actions";
 const detail = {
   kind: "editable",
   articleId: baseDraft.sectionId,

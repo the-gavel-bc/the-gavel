@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ ensure: vi.fn() }));
-vi.mock("@/backend/taxonomy/ensure-tag/ensure-tag-action", () => ({
+vi.mock("@/backend/taxonomy/ensure-tag/ensure-tag-actions", () => ({
   ensureTagAction: mocks.ensure,
 }));
 beforeEach(() => {

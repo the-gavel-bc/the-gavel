@@ -1,6 +1,6 @@
 import { Button } from "@/frontend/components/ui/button/button";
 import { useLayoutEffect, useRef, useState } from "react";
-import { ensureTagAction } from "@/backend/taxonomy/ensure-tag/ensure-tag-action";
+import { ensureTagAction } from "@/backend/taxonomy/ensure-tag/ensure-tag-actions";
 import { tagNameSchema } from "@/shared/taxonomy/ensure-tag/ensure-tag";
 import type { DraftInput } from "@/shared/articles/draft-contract/draft-contract";
 import type { DraftOptions } from "@/backend/articles/draft-options/draft-options";

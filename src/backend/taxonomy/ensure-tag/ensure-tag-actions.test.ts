@@ -10,7 +10,7 @@ vi.mock("@/backend/auth/access/access", () => ({
 vi.mock("@/backend/infrastructure/supabase/server/server", () => ({
   createServerSupabaseClient: mocks.client,
 }));
-import { ensureTagAction } from "./ensure-tag-action";
+import { ensureTagAction } from "./ensure-tag-actions";
 const row = {
   ok: true,
   id: "81000000-0000-0000-0000-000000000001",

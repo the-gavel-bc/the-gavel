@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ load: vi.fn() }));
-vi.mock("@/backend/public-articles/archive-more/archive-more-action", () => ({
+vi.mock("@/backend/public-articles/archive-more/archive-more-actions", () => ({
   loadMoreArchiveArticles: mocks.load,
 }));
 import { ArchiveMore } from "./archive-more";

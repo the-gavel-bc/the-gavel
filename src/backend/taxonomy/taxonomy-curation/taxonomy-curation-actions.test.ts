@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
   unstable_cache: vi.fn(),
 }));
-import { curateTaxonomyAction } from "./taxonomy-curation-action";
+import { curateTaxonomyAction } from "./taxonomy-curation-actions";
 
 const id = "81000000-0000-0000-0000-000000000001";
 const requestId = "81000000-0000-0000-0000-000000000002";

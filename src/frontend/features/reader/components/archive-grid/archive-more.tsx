@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { PublicArticleCard } from "@/shared/reader/article-card/article-card";
-import { loadMoreArchiveArticles } from "@/backend/public-articles/archive-more/archive-more-action";
+import { loadMoreArchiveArticles } from "@/backend/public-articles/archive-more/archive-more-actions";
 import { ArticleGrid } from "../reader-layout/reader-layout";
 import { ArticleCard } from "../article-card/article-card";
 import { BackToTop } from "@/frontend/components/site/back-to-top/back-to-top";

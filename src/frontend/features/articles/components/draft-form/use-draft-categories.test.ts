@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 const load = vi.hoisted(() => vi.fn());
 vi.mock(
-  "@/backend/articles/draft-category-action/draft-category-action",
+  "@/backend/articles/draft-category-action/draft-category-actions",
   () => ({
     getDraftCategoriesAction: load,
   }),

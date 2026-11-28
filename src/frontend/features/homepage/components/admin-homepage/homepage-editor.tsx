@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useDraftNavigationGuard } from "@/frontend/components/dashboard/draft-navigation-guard/draft-navigation-guard";
 import { useConfirm } from "@/frontend/components/ui/confirm-dialog/use-confirm";
 import { Button } from "@/frontend/components/ui/button/button";
-import type { LibraryPage } from "@/backend/homepage/homepage-curation/homepage-stories-action";
+import type { LibraryPage } from "@/backend/homepage/homepage-curation/homepage-stories-actions";
 import { saveHomepageAction } from "@/backend/homepage/homepage-curation/homepage-actions";
 import type {
   HomepageCommand,

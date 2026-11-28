@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/backend/homepage/homepage-curation/homepage-actions", () => ({
   saveHomepageAction: mocks.save,
 }));
-vi.mock("@/backend/homepage/homepage-curation/homepage-stories-action", () => ({
+vi.mock("@/backend/homepage/homepage-curation/homepage-stories-actions", () => ({
   listHomepageStoriesAction: mocks.list,
 }));
 vi.mock("next/navigation", () => ({
@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
 }));
 import { HomepageEditor } from "./homepage-editor";
 import type { Choices, Story } from "./homepage-arrangement";
-import type { LibraryPage } from "@/backend/homepage/homepage-curation/homepage-stories-action";
+import type { LibraryPage } from "@/backend/homepage/homepage-curation/homepage-stories-actions";
 
 const id = (n: number) =>
   `83000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
