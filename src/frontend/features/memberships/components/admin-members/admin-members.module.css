@@ -335,3 +335,8 @@
     margin: var(--space-1) 0 0;
   }
 }
+@media (pointer: coarse) {
+  .moderation > summary {
+    min-block-size: 2.75rem;
+  }
+}

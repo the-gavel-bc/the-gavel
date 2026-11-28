@@ -166,7 +166,7 @@ test("editor: reviews, returns, publishes and corrects own publications only", a
     page.getByRole("button", { name: "Archive article" }),
   ).toBeVisible();
   await page
-    .getByRole("textbox", { name: /Optional\. Shown at the end/ })
+    .getByRole("textbox", { name: "Correction text" })
     .fill("An earlier version misspelled a name.");
   await page.getByRole("button", { name: "Add correction" }).click();
   await expect(page.getByText("Correction saved.")).toBeVisible();
@@ -220,7 +220,7 @@ test("administrator: every admin page, edits and corrects any article, archives 
     page.getByRole("heading", { name: "Edit published article" }),
   ).toBeVisible();
   await page
-    .getByRole("textbox", { name: /Optional\. Shown at the end/ })
+    .getByRole("textbox", { name: "Correction text" })
     .fill("Corrected by the desk.");
   await page.getByRole("button", { name: "Add correction" }).click();
   await expect(page.getByText("Correction saved.")).toBeVisible();

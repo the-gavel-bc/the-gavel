@@ -7,13 +7,22 @@ import {
 } from "@/backend/profiles/profile-moderation/profile-moderation-actions";
 import styles from "./admin-members.module.css";
 import { Button } from "@/frontend/components/ui/button/button";
+import { useConfirm } from "@/frontend/components/ui/confirm-dialog/use-confirm";
 
 type ProfileSettings = NonNullable<
   Awaited<ReturnType<typeof readProfileModerationAction>>
 >;
 type Command = Parameters<typeof moderateProfileAction>[0];
 
-export function ProfileModeration({ userId }: { userId: string }) {
+export function ProfileModeration({
+  userId,
+  name,
+}: {
+  userId: string;
+  /** Who the profile belongs to, named in the confirmation. */
+  name: string;
+}) {
+  const { confirm, confirmDialog } = useConfirm();
   const [settings, setSettings] = useState<ProfileSettings | null>(null);
   const [hidden, setHidden] = useState(false);
   const [clearBiography, setClearBiography] = useState(false);
@@ -39,6 +48,26 @@ export function ProfileModeration({ userId }: { userId: string }) {
 
   async function save() {
     if (!settings || inFlight.current) return;
+    // Clearing a biography or resetting a name cannot be undone. A retry of an
+    // earlier attempt was already confirmed and must keep its request ID.
+    if (
+      !pending &&
+      (clearBiography || resetDisplayName) &&
+      !(await confirm({
+        title: "Apply these profile changes?",
+        message: `${[
+          clearBiography ? "The biography will be cleared" : "",
+          resetDisplayName ? "The display name will be reset" : "",
+        ]
+          .filter(Boolean)
+          .join(" and ")} for ${name}. This cannot be undone.`,
+        confirmLabel: "Apply changes",
+        cancelLabel: "Cancel",
+        danger: true,
+      }))
+    )
+      return;
+    if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
@@ -101,7 +130,7 @@ export function ProfileModeration({ userId }: { userId: string }) {
               disabled={Boolean(pending)}
               onChange={(event) => setClearBiography(event.target.checked)}
             />
-            Clear biography
+            Clear biography (cannot be undone)
           </label>
           <label>
             <input
@@ -110,7 +139,7 @@ export function ProfileModeration({ userId }: { userId: string }) {
               disabled={Boolean(pending)}
               onChange={(event) => setResetDisplayName(event.target.checked)}
             />
-            Reset display name to Gavel contributor
+            Reset display name to Gavel contributor (cannot be undone)
           </label>
           <Button onClick={() => void save()}>
             {pending ? "Retry profile update" : "Save profile settings"}
@@ -125,6 +154,7 @@ export function ProfileModeration({ userId }: { userId: string }) {
       )}
       {error && <p role="alert">{error}</p>}
       {updated && <p role="status">Public profile settings saved.</p>}
+      {confirmDialog}
     </details>
   );
 }

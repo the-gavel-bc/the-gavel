@@ -14,6 +14,7 @@ import {
 } from "@/backend/media/media-actions/media-actions";
 import type { MainImage } from "@/backend/media/media-queries/media-queries";
 import { removeUnusedArticleImage } from "@/backend/media/media-removal/media-removal";
+import { postReservedUpload } from "./post-reserved-upload";
 import { uploadReservationMessage } from "./upload-reservation-message";
 import styles from "./article-media.module.css";
 
@@ -129,45 +130,24 @@ export function ArticleMedia({
         setError(uploadReservationMessage(reservation.code));
         return;
       }
-      const body = new FormData();
-      body.set("file", prepared.file);
-      const response = await fetch(
-        `/api/articles/${article.id}/media/${reservation.assetId}`,
-        { method: "POST", body },
-      );
-      const result: unknown = await response.json();
-      if (response.status === 429) {
-        setError(
-          "Too many upload attempts. Wait a minute, then retry the same file.",
-        );
-        return;
-      }
-      if (response.status >= 400 && response.status < 500) {
-        setCleanupAssetId(reservation.assetId);
-        const removed = await removeUnusedArticleImage(reservation.assetId);
-        if (removed.ok) {
-          setCleanupAssetId(null);
-          setUploadRequestId(null);
-          setFile(null);
-          if (fileInput.current) fileInput.current.value = "";
-        }
-        setError(
-          removed.ok
-            ? response.status === 400 || response.status === 413
-              ? "Choose a valid JPEG, PNG or WebP image within the size and dimension limits."
-              : "This upload cannot continue. Choose a new file or refresh your access."
-            : "Upload rejected. Cleanup failed; retry cleanup before choosing another file.",
-        );
-        return;
-      }
-      if (
-        !response.ok ||
-        !result ||
-        typeof result !== "object" ||
-        !("ok" in result) ||
-        result.ok !== true
-      ) {
-        setError("Image upload could not be confirmed. Retry the same file.");
+      const posted = await postReservedUpload({
+        articleId: article.id,
+        assetId: reservation.assetId,
+        file: prepared.file,
+        cleanup: async (target) => {
+          setCleanupAssetId(target);
+          const removed = await removeUnusedArticleImage(target);
+          if (removed.ok) {
+            setCleanupAssetId(null);
+            setUploadRequestId(null);
+            setFile(null);
+            if (fileInput.current) fileInput.current.value = "";
+          }
+          return removed.ok;
+        },
+      });
+      if (!posted.uploaded) {
+        setError(posted.message);
         return;
       }
       setAssetId(reservation.assetId);
