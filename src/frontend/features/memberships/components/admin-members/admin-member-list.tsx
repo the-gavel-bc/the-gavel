@@ -180,7 +180,12 @@ export function AdminMemberList({
                 member={member}
                 isSelf={member.userId === currentUserId}
               />
-              {member.userId && <ProfileModeration userId={member.userId} />}
+              {member.userId && (
+                <ProfileModeration
+                  userId={member.userId}
+                  name={member.displayName ?? member.email}
+                />
+              )}
             </li>
           ))}
         </ul>

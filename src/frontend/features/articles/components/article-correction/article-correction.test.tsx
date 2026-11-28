@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ save: vi.fn(), refresh: vi.fn() }));
@@ -39,6 +39,14 @@ it("removes an existing correction by clearing the text", async () => {
   await userEvent.click(
     screen.getByRole("button", { name: "Remove correction" }),
   );
+  // Public text comes off the article only after an explicit yes.
+  expect(mocks.save).not.toHaveBeenCalled();
+  await userEvent.click(
+    within(await screen.findByRole("alertdialog")).getByRole("button", {
+      name: "Remove correction",
+    }),
+  );
+  await waitFor(() => expect(mocks.save).toHaveBeenCalled());
   expect(mocks.save).toHaveBeenCalledWith(
     expect.objectContaining({ expectedCorrection: "Old note", correction: "" }),
   );
