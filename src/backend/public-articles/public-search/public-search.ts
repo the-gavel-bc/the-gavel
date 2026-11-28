@@ -1,4 +1,5 @@
 import "server-only";
+import { decodeCursorEnvelope } from "@/shared/pagination/cursor-envelope/cursor-envelope";
 import { cache } from "react";
 import { z } from "zod";
 import { createPublicReaderClient } from "@/backend/infrastructure/supabase/public-reader/public-reader";
@@ -45,16 +46,10 @@ const responseSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 function decodeCursor(token: string, query: string) {
-  if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
   try {
-    const bytes = Buffer.from(token, "base64url");
-    const raw = bytes.toString("utf8");
-    if (
-      bytes.toString("base64url") !== token ||
-      !Buffer.from(raw, "utf8").equals(bytes)
-    )
-      return null;
-    const parsed = cursorSchema.safeParse(JSON.parse(raw));
+    const parsed = cursorSchema.safeParse(
+      decodeCursorEnvelope(token, Infinity),
+    );
     return parsed.success && parsed.data.query === query ? parsed.data : null;
   } catch {
     return null;

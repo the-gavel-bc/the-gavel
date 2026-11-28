@@ -1,3 +1,4 @@
+import { decodeCursorEnvelope } from "../../pagination/cursor-envelope/cursor-envelope";
 import { isDraftUuid } from "../draft-contract/draft-contract";
 export { isDraftUuid };
 export type DraftCursor = { version: 1; updatedAt: string; id: string };
@@ -35,29 +36,14 @@ export function encodeDraftCursor(value: Omit<DraftCursor, "version">): string {
 }
 
 export function decodeDraftCursor(value: unknown): DraftCursor | null {
+  const cursor = decodeCursorEnvelope(value, 512);
   if (
-    typeof value !== "string" ||
-    !value.length ||
-    value.length > 512 ||
-    !/^[A-Za-z0-9_-]+$/u.test(value)
+    !cursor ||
+    Object.keys(cursor).length !== 3 ||
+    cursor.version !== 1 ||
+    !isDraftUuid(cursor.id) ||
+    !isDatabaseTimestamp(cursor.updatedAt)
   )
     return null;
-  try {
-    const bytes = Buffer.from(value, "base64url");
-    if (bytes.toString("base64url") !== value) return null;
-    const parsed: unknown = JSON.parse(bytes.toString("utf8"));
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
-      return null;
-    const cursor = parsed as Record<string, unknown>;
-    if (
-      Object.keys(cursor).length !== 3 ||
-      cursor.version !== 1 ||
-      !isDraftUuid(cursor.id) ||
-      !isDatabaseTimestamp(cursor.updatedAt)
-    )
-      return null;
-    return { version: 1, id: cursor.id, updatedAt: cursor.updatedAt };
-  } catch {
-    return null;
-  }
+  return { version: 1, id: cursor.id, updatedAt: cursor.updatedAt };
 }
