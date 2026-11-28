@@ -28,3 +28,7 @@ A single `public.import_demo_article(actor, payload, image, dry_run)` function, 
 ## Validation
 
 pgTAP `090_demo_article_import.test.sql`; Vitest `scripts/demo-import/convert.test.mjs`; a local dry run and import of all 37 demo articles (re-run imports nothing), checked in a browser.
+
+## Note, 2026-11-27
+
+`public.import_demo_article` and its ledger tables (`private.demo_import_ledger`, `private.demo_import_profiles`) remain in the production schema after the one-time import. Dropping them is a destructive migration and needs the owner's approval. Recommendation: drop the function once the import is declared final.

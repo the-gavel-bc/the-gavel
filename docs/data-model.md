@@ -145,7 +145,7 @@ Phase 4 Task 3 adds private upload reservations in `20261102010000_private_artic
 
 `20261102010200_article_main_image.sql` adds one relational `article_main_images` link per article, requiring a finalized asset for that same article, bounded nonblank alt text and credit, plus a nullable caption of 1–400 trimmed characters (empty input becomes null). The checked `set_article_main_image` operation changes the link, article version, revision, audit event and exact retry receipt atomically. Its snapshot extension affects only new revisions; old rows and draft request fingerprints are unchanged. The upload UI and cleanup flow remain in progress.
 
-Phase 4 Task 4 adds `article_body_images(article_id,asset_id)` and allows multiple retained media references per revision. Version 2 bodies contain only image asset IDs and bounded alt/caption text, plus an optional credit and uploaded file name (`20261127010000`, which updates both the write and stored-content validators; older bodies need no rewrite); version 1 bodies and old snapshots remain unchanged. Draft save locks finalized same-article assets and updates the body-reference set atomically with content and history. Current or historical references block cleanup. The migrations are forward-only; `20261103020300` and `20261103020400` correct an image-validator predicate before Task 4 is released.
+Phase 4 Task 4 adds `article_body_images(article_id,asset_id)` and allows multiple retained media references per revision. Version 2 bodies contain only image asset IDs and bounded alt/caption text, plus an optional credit and uploaded file name (`20261127010000`, which updates both the write and stored-content validators; older bodies need no rewrite; `20261128010000` adds `private.draft_has_edge_space`, so the stored-content validator uses the same explicit edge-space set as the write validator); version 1 bodies and old snapshots remain unchanged. Draft save locks finalized same-article assets and updates the body-reference set atomically with content and history. Current or historical references block cleanup. The migrations are forward-only; `20261103020300` and `20261103020400` correct an image-validator predicate before Task 4 is released.
 
 ### homepage_selections
 
@@ -211,6 +211,19 @@ The [accepted draft contract](superpowers/specs/2026-10-22-private-draft-workflo
 ### Archived deletion and media retention
 
 Task 15 retains article-ID and public-slug tombstones, opaque deletion receipts, a permanent media-key ownership registry and a permanent cleanup ledger. Deleting an archived article removes its revisions and article associations, while existing audit events, Auth identities and request receipts survive. Asset retirement records exact object keys transactionally; deleted-article prefix records permit recurring discovery of late or previously untracked uploads. Worker leases and attempt metadata are operational state, not evidence of final erasure. The deletion RPC requires a recently healthy cleanup worker. See the [Task 15 plan](superpowers/plans/2026-11-07-archived-article-deletion.md).
+
+### About page image
+
+`private.site_about_image` holds the single administrator-set About page image as re-encoded WebP bytes plus alt text, with no direct grants; it is read only through functions (`20261124010000_site_about_image.sql`).
+
+### Article correction history
+
+`private.article_correction_history` (`20261128020000`) keeps every change to an article's correction: previous and new text (null for none or cleared), the acting user's UUID (no foreign key, so it survives account erasure), the request ID and a timestamp. `article_id` is a plain uuid without a foreign key, and the table is unique on (`actor_user_id`, `request_id`), so retries add nothing. It is append-only, rows are kept after the article is deleted, RLS is enabled with no policies and no application role can read it; `set_article_correction` writes it in the same transaction as the change.
+
+### Review-pass database additions (2026-11-28)
+
+- `pg_trgm` is installed in the `extensions` schema, with GIN index `articles_title_lower_trgm_idx` on `lower(title)` of `public.articles`. It serves administrator title search (`search_admin_articles`, `20261128060000`); contract in [api-contracts.md](api-contracts.md).
+- Private helpers, none granted to any application role: `private.strip_image_names(jsonb)` removes the image `name` attribute at every depth (`20261128040000`); `private.draft_has_edge_space(text)` is the explicit edge-space test shared by the draft validators (`20261128010000`); `private.draft_is_blank(text)` is the explicit Unicode-space blank test used by the publish-readiness and main-image alt and credit checks (`20261128050000`). The table CHECK constraints on `article_main_images` still use POSIX `[[:space:]]`.
 
 ### Site information
 

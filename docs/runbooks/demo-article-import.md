@@ -12,3 +12,20 @@ Use to copy the demo site's articles into a Gavel database. Plan and decisions: 
 6. Check a few articles at `/articles/<slug>`, a section page, search, and the review queue for imported drafts. Pick demo "featured" stories for the homepage by hand (the report lists them).
 
 Rollback: local, reset the database. Hosted, restore the backup, or archive and delete the imported articles listed in `private.demo_import_ledger` as an administrator (deletion is permanent; get approval first).
+
+## Published articles without a main photo
+
+The import can publish articles that have no photo; the importer prints a "Without a main photo" count. Such articles are readable, but they cannot be restored after archiving, and body edits are refused until an editor attaches a main photo (with alt text and credit) through the normal editor, because `private.is_publication_ready` requires one (`supabase/migrations/20261104010000_published_article_edit.sql`). Attach photos before archiving any of them.
+
+Read-only list of imported published articles with no main photo, run as an administrator in the Supabase SQL editor:
+
+```sql
+select a.id, a.slug, a.title
+from private.demo_import_ledger l
+join public.articles a on a.id = l.article_id
+left join public.article_main_images i on i.article_id = a.id
+where a.status = 'published' and i.article_id is null
+order by a.title;
+```
+
+The article_main_images columns and ledger columns above match the migrations; the query itself has not been run against production.

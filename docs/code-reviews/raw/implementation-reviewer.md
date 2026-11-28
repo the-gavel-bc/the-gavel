@@ -1,0 +1,19 @@
+# Raw report: implementation-reviewer verification (2026-11-28, main a05d5f2)
+
+Condensed copy of the verifier's final message; full text is in the session transcript. Read-only; no checks run.
+
+- V1 (uncached photo and About image routes): PARTLY. Medium, not High. No ADR or doc requires no-store. Owner-approved 5-minute cache covers article media only (security-and-permissions.md:306,314; ADR 0016). URLs are versioned (own-profile.ts:44 `?v=<photo_updated_at>`, about-image.ts:21 `?v=${at}`). Safe fix: `public, max-age=300, s-maxage=300` on 200 only, errors stay no-store; update security-and-permissions.md:358; check public-article.ts:101 owner photo URL carries `?v=`.
+- V2 (resize route and query strings): CONFIRMED, Medium. Route reads only `w` (route.ts:20-22); no gate (acquireImageProcessing used only in upload, profile-photo and About-image actions). All callers use a bare URL or single `?w=` (public-image.ts, story-image.tsx:23, public-metadata.ts:89, published-edit.spec.ts:238,259). Safe fix: 404 unless query is empty or exactly w=480/960/1600; tracking parameters would 404.
+- V3 (attrs.name exposure): PARTLY, Low. Returned by get_public_article raw content (20261109020000:~85) but not rendered (article-body.tsx has no "use client", renders alt/caption/credit only). Exposure is to direct anonymous RPC callers. Smallest fix: strip in TypeScript (public-article.ts:41).
+- V4 (cancelled Replace): CONFIRMED, Medium. Reset only in onChange for an empty file; cancel fires no change; toolbar uses the same input (draft-editor.tsx:183). Fix via native `cancel` event or reset from the toolbar entry point.
+- V5 (confirm dialog trap): CONFIRMED, Low/Medium. role=alertdialog and aria-modal, no trap or inert (use-confirm.tsx:84-92); Escape works and focus starts on Cancel.
+- V6 (profile moderation confirm): CONFIRMED, Low/Medium. save() applies irreversible edits directly (profile-moderation.tsx:40-70); member-controls uses useConfirm. Skip the confirm on the pending retry path.
+- V7 (imported photo-less articles): CONFIRMED, Low/Medium, demo data only. is_publication_ready requires a main image (20261104010000:~21-27); restore and published edits call it; import inserts published with p_image null (20261124030000:180). Live count of photo-less articles unknown. Smallest fix: runbook line and pre-check query; do not weaken is_publication_ready.
+- V8 (read-validator edge whitespace): PLAUSIBLE, Low. Write validator trims an explicit Unicode set; stored validator uses [[:space:]]; TS uses explicit EDGE_SPACE. Needs legacy data the write validator now blocks; hosted data not checked.
+- V9 (correction history): CONFIRMED, Low/Medium. In-place update (20261124020000:213); audit insert (215-216) has no text; no article_revisions insert. Treat as needs-discussion (audit contract).
+- V10a (correction Unicode space): CONFIRMED, Low. Action forwards untrimmed value (article-correction-actions.ts:~34,69-74); SQL btrim strips only space/tab/CR/LF; `when others` returns unavailable. Fix: send trim().
+- V10b (lone surrogate): CONFIRMED, Low. safeName slices UTF-16 units (draft-body-image-control.tsx:46-49). Fix: Array.from(...).slice(0, 200).join("").
+- V11 (desk link): PARTLY, Low. Mounts for anonymous visitors (desk-link.tsx:23-35, reader-navigation.tsx:225) but the route already returns early with no auth cookie (desk/route.ts:17-21). A marker cookie touches the authentication model; discuss first.
+- V12 (STATUS and env boundary): CONFIRMED, Low. STATUS.md:4 stale (says 20261126020000; head is 20261127010000); deployment.md pins no head. process.env read directly in cron-auth.ts:6,8, service.ts:7, cleanup-actions.ts:12-24, proxy.ts:18; deployment.md:35 overstates.
+
+Severity disagreements with the claims: V1 Medium not High; V11 Low; V5, V6 Low/Medium; V7 Low; V9 is a design decision; V2 stands.

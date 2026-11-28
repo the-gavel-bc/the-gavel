@@ -1,24 +1,28 @@
 # Testing and validation
 
-Status: Unit, component, database (pgTAP) and desktop/mobile browser (Playwright) suites cover the implemented product and run in CI.
+Status: Unit, component, database (pgTAP) and desktop/mobile browser (Playwright) suites cover the implemented product and run in CI. As of 2026-11-27 CI fails a run when any browser spec needed a retry (`failOnFlakyTests`), and browser global setup refuses a local database that holds the imported demo articles.
 
 ## Commands
 
 Run commands with Node.js 22 and the pnpm version recorded in `package.json`.
 
-| Check            | Command             | Current scope                                                                                                     |
-| ---------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Formatting       | `pnpm format:check` | Repository source and documentation                                                                               |
-| Lint             | `pnpm lint`         | Next.js and TypeScript source                                                                                     |
-| Types            | `pnpm typecheck`    | Strict TypeScript compilation                                                                                     |
-| Unit/component   | `pnpm test`         | Vitest and Testing Library                                                                                        |
-| Browser          | `pnpm test:e2e`     | Playwright desktop and mobile projects                                                                            |
-| Production build | `pnpm build`        | Next.js production compilation                                                                                    |
-| Database         | `pnpm test:db`      | Local Supabase identity/content/history constraints and RLS, plus draft validation/create/save (1,075 assertions) |
+| Check            | Command             | Current scope                                                                                  |
+| ---------------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| Formatting       | `pnpm format:check` | Repository source and documentation                                                            |
+| Lint             | `pnpm lint`         | Next.js and TypeScript source                                                                  |
+| Types            | `pnpm typecheck`    | Strict TypeScript compilation                                                                  |
+| Unit/component   | `pnpm test`         | Vitest and Testing Library                                                                     |
+| Browser          | `pnpm test:e2e`     | Playwright desktop and mobile projects                                                         |
+| Production build | `pnpm build`        | Next.js production compilation                                                                 |
+| Database         | `pnpm test:db`      | Local Supabase identity/content/history constraints and RLS, plus draft validation/create/save |
 
 The anonymous public-search parser parity test uses the disposable review DB project: start it, then run `SEARCH_CHECK_WORKDIR=/private/tmp/gavel-review-db-b6 pnpm exec vitest run --config scripts/public-search-check/vitest.config.ts`. It sends a real anonymous RPC response through the production response parser. Never point this check at a hosted or shared project.
 
 Install the Playwright Chromium runtime once with `pnpm exec playwright install chromium`. Start local Supabase with `pnpm supabase start` using a Docker-compatible runtime. CI uses `pnpm supabase start -x logflare,vector,studio` because its checks do not need local analytics, log collection or Studio. Run `pnpm supabase db reset`, `pnpm test:db`, `pnpm supabase db lint`, and `pnpm db:types:check`. Regenerate formatted types with `pnpm --silent db:types > src/shared/database/database.types.ts`. The drift check compares without overwriting the committed file.
+
+Browser global setup (`e2e/global-setup/global-setup.ts`) stops with a message when `private.demo_import_ledger` has rows, because the 37 imported demo articles change counts and first-page positions that several specs assume. Use `pnpm test:db:clean`, a separate Supabase workdir (`GAVEL_SUPABASE_API_PORT`, `GAVEL_DB_CONTAINER`), or set `GAVEL_ALLOW_DEMO_DATA=1` to run a spec you know does not depend on empty tables. Specs that edit a single shared record (homepage curation, site information, deletion) run on the desktop project only, because both projects share that record.
+
+The two public-search scripts (`test:search-index`, `test:public-search`) are not run in CI: they are hard-wired to disposable local projects, and parameterizing them is tracked as C-26 in [DEFERRED](code-reviews/DEFERRED.md).
 
 Use a freshly started stack from the pinned Supabase CLI for CI reproduction. An older running Storage service may be incompatible with the current database schema even if the application migrations match. Run the full pgTAP suite on a clean database before starting browser or concurrency fixtures. Those suites share the database and some SQL assertions depend on the seed state.
 
@@ -29,6 +33,12 @@ Use a freshly started stack from the pinned Supabase CLI for CI reproduction. An
 - Playwright covers desktop/mobile homepage landmarks, keyboard focus/contrast and overflow; signed-out, inactive, unapproved Google, non-`bc.edu`, author, administrator, and forged-cookie access paths. Access tests run with JavaScript disabled.
 - Role coverage (2026-11-24): `e2e/roles/role-journeys.spec.ts` walks one journey per role over shared synthetic articles (fixture `e2e/support/role-fixture`): an author writes and submits but cannot publish, correct, open others' articles, the review queue or any administrator page; an editor sees the review queue, returns one submission with a note, publishes another, archives and corrects only its own publication and is refused administrator pages; an administrator opens every administrator page, edits and corrects another member's published article, archives it and restores it. `supabase/tests/091_admin_only_role_boundary.test.sql` calls every administrator-only function as an author and as an editor and expects each to be refused, with a guard that every call resolves to a real function. Per-feature pgTAP files (for example 067 review workflow, 068 editor media, 089 corrections) remain the source for each rule's details.
 - Browser fixtures use the default local Docker project. For a separate migrated stack, set `SUPABASE_WORKDIR` to its project directory, `GAVEL_SUPABASE_API_PORT` to its loopback API port, and `GAVEL_DB_CONTAINER` to the matching database container. They set synthetic Auth metadata only; passwords and hosted Google credentials are not used. `db reset` restores the original passwordless fixtures.
+- Review-pass additions (2026-11-28):
+  - New pgTAP files: `supabase/tests/034_admin_article_title_search.test.sql` (administrator-only title search) and `supabase/tests/095_unicode_blank_text.test.sql` (Unicode blank text). After a fresh database reset the suite is 107 files and 2,969 tests (latest run, 2026-11-28).
+  - `supabase/tests/094_body_validator_parity.test.sql` keeps the stored-content validator and the write validator as two separate functions on purpose. The write validator is stricter only on character content (control and bidirectional characters in image alt, caption, credit and name; link text safety), so documents saved before those rules still publish and read. The file asserts structural parity on the same documents and pins that one intended difference.
+  - The import-boundary check (`scripts/import-boundaries/import-boundaries.mjs`) treats `*-test-client.ts` files as fixtures, like `draft-test-cases.ts`.
+  - The parity and concurrency scripts honour `GAVEL_DB_CONTAINER` through `e2e/support/db-container`, the same variable the browser fixtures use.
+  - `src/app/api/internal/vercel-cron.test.ts` reads `vercel.json` and checks that every cron path maps to a route that calls `refuseCronRequest`.
 
 ## Implemented taxonomy coverage
 

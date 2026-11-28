@@ -23,7 +23,7 @@ Preserve the existing Gavel logo, blue/black/white palette, publication structur
 - Archives: heading, optional description, result count when useful, cards, and pagination.
 - Article: image/credit, title, byline, date, content, contributors, taxonomy, author profile, related articles, and latest/search sidebar where layout allows. Reader publication dates use the Eastern calendar day. Machine-readable timestamps retain the original publication instant.
 - Forms: persistent labels, instructions, inline errors, summary for submission errors, and clear required/optional status.
-- Dialogs: reserve for short confirmations; permanent deletion requires explicit article identification.
+- Dialogs: reserve for short confirmations; permanent deletion requires explicit article identification. The shared confirm dialog keeps Tab inside itself, scrolls within the viewport on small screens, and returns focus to the opener (or to `#main-content` when the opener was removed, for example a deleted row); irreversible profile changes and removing a correction or image ask first.
 - Feedback: distinct loading, empty, error, success, disabled, and unsaved states.
 - Motion: subtle and functional; honor `prefers-reduced-motion`.
 
@@ -116,7 +116,7 @@ Slice 2:
 Navigation and icons (2026-11-26), from the [dashboard navigation plan](superpowers/plans/2026-11-26-dashboard-navigation-icons.md):
 
 - **Back arrow:** nested pages show "← <page>" at the top left of the main area; it returns to the previous dashboard page with its filters, or to the parent list.
-- **Icons:** dashboard icons live in `src/frontend/components/ui/icons` (24px grid, 2px stroke, `currentColor`, decorative). Icon-only actions use `IconButton`, whose label is the accessible name and the hover/focus tooltip. Navigating icon actions use `IconLink`, which has the same label, tooltip and styling. Edit is a pencil and delete or remove is a trash can (2026-11-27, owner request); every destructive icon still opens a confirmation that names the action. Use icons only where meaning is unambiguous: Archive, Restore, Deactivate, Reactivate, View and Replace keep text.
+- **Icons:** dashboard icons live in `src/frontend/components/ui/icons` (24px grid, 2px stroke, `currentColor`, decorative). Icon-only actions use `IconButton`, whose label is the accessible name and the hover/focus tooltip (long labels wrap at 14rem; Escape hides the tooltip until focus or the pointer leaves). Links that open a new tab carry visually hidden "(opens in a new tab)" text (`article-body.tsx`). Navigating icon actions use `IconLink`, which has the same label, tooltip and styling. Edit is a pencil and delete or remove is a trash can (2026-11-27, owner request); every destructive icon still opens a confirmation that names the action. Use icons only where meaning is unambiguous: Archive, Restore, Deactivate, Reactivate, View and Replace keep text.
 
 ## Reader refresh (2026-11-13)
 
@@ -159,3 +159,10 @@ Homepage curation (2026-11-17): the desk page mirrors the public homepage with a
 - **Reader display:** body photos fill the text column at their natural aspect ratio. Tall images are capped at `min(75vh, 44rem)` and centred, so one portrait never fills the whole screen.
 - **Editor:** body images appear as a compact chip (a small thumbnail plus `[Image: alt text]` and the caption), not at full size. Readers and the preview show the full photo.
 - **Dashboard navigation:** the clicked menu link shows a small spinner while its page loads. A route-level `loading.tsx` is avoided, because without JavaScript a streamed loading fallback never resolves.
+
+## Dashboard behaviour additions (2026-11-28)
+
+- Errors: `src/app/(dashboard)/dashboard/error.tsx` is a generic error boundary for dashboard routes. It moves focus to its heading, shows "Something went wrong loading this page" with a Try again button and a link back to the dashboard, and shows no error details.
+- Leaving a form with unsaved changes asks in the page through the shared confirm dialog ("Leave this page?", Leave page or Stay on page), supplied by `src/frontend/components/dashboard/draft-navigation-guard`; it replaces `window.confirm`.
+- Navigation: each dashboard nav group is a labelled list, and the first administrator link is "All articles".
+- Homepage editor: after Move, Remove or Add, focus moves to a named control after the new arrangement renders (after Add, to that story's Remove control in its new slot) instead of dropping to the page.
