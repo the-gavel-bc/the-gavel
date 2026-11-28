@@ -32,9 +32,9 @@ Preview environments must never use production database or elevated production s
 | `SUPABASE_SERVICE_ROLE_KEY`            | Task 3 trusted private image writes and cleanup      | No; server-only                   |
 | Monitoring configuration               | Error/log destination                                | No where credentials are involved |
 
-`src/shared/env/public/public.ts` is the only browser configuration boundary and returns only the two `NEXT_PUBLIC_` variables. `src/backend/infrastructure/env/server/server.ts` validates the foundation configuration at startup; the media-only privileged key is checked lazily by `src/backend/infrastructure/supabase/media-admin/media-admin.ts`. Both Supabase URL and `SITE_URL` must be credential-free HTTP(S) origins without paths, query strings, or fragments; publishable keys must contain non-whitespace characters. Validation errors identify invalid variable names without echoing their values. Application modules use these configuration boundaries rather than reading `process.env` directly.
+`src/shared/env/public/public.ts` is the only browser configuration boundary and returns only the two `NEXT_PUBLIC_` variables. `src/backend/infrastructure/env/server/server.ts` validates the foundation configuration at startup; the media-only privileged key is checked lazily by `src/backend/infrastructure/supabase/media-admin/media-admin.ts`. Both Supabase URL and `SITE_URL` must be credential-free HTTP(S) origins without paths, query strings, or fragments; publishable keys must contain non-whitespace characters. Validation errors identify invalid variable names without echoing their values. Application modules use these configuration boundaries, with these direct `process.env` reads: `src/proxy.ts` (`NODE_ENV`), `src/backend/media/cron-auth/cron-auth.ts` (`VERCEL_ENV`, `CRON_SECRET`), `src/backend/infrastructure/startup/startup.ts` (`CRON_SECRET`, `VERCEL_ENV`), `src/backend/infrastructure/supabase/service/service.ts` (`SUPABASE_SERVICE_ROLE_KEY`) and `src/backend/media/retired-media-cleanup/cleanup-actions.ts` (`VERCEL_ENV`, `CRON_SECRET`, the local API port and `NEXT_PUBLIC_SUPABASE_URL`). A missing or wrong `CRON_SECRET` is therefore not reported by the startup validation.
 
-The owner approved a server-only Supabase service-role key for Phase 4 Task 3 validated private image writes and cleanup. `src/backend/infrastructure/supabase/media-admin/media-admin.ts` is the sole client constructor; the key is read lazily and is never returned to the browser or logged. The upload route first checks the user's active session and the reservation's article ownership with a user-scoped client; the service-role-only database finalization RPC independently rechecks the claimed actor and trusted object. Keep the key out of client bundles and previews that use another environment's database. The foundation application and unrelated routes do not require this key. Google provider secrets live in managed Supabase/Google configuration, never documentation or Git.
+The owner approved a server-only Supabase service-role key for Phase 4 Task 3 validated private image writes and cleanup. Two modules construct a service-role client: `src/backend/infrastructure/supabase/media-admin/media-admin.ts` (image writes and cleanup) and `src/backend/infrastructure/supabase/service/service.ts` (used by `src/app/api/internal/orphan-credit-cleanup/route.ts`). The key is read lazily and is never returned to the browser or logged. The upload route first checks the user's active session and the reservation's article ownership with a user-scoped client; the service-role-only database finalization RPC independently rechecks the claimed actor and trusted object. Keep the key out of client bundles and previews that use another environment's database. The foundation application and unrelated routes do not require this key. Google provider secrets live in managed Supabase/Google configuration, never documentation or Git.
 
 Use `.env.example` only as a safe local template. Store real local values in the ignored `.env.local` file and hosted values in the relevant Vercel environment. Local, staging, and production values must remain separate.
 
@@ -56,8 +56,39 @@ Browser security headers ship with the application (see [security](security-and-
 - Additive database migrations applied in a compatible order.
 - Post-release smoke tests for homepage, article, search, sign-in, dashboard authorization, and media.
 - Rollback path confirmed before risky schema or authentication changes.
+- Migration order: before merging code that needs a new migration, run `pnpm supabase db push --dry-run` and `pnpm supabase migration list --linked` from the main checkout, apply with `pnpm supabase db push`, and confirm the hosted head matches the newest file in `supabase/migrations`. The order is migrations first, then deploy. Nothing automates this or links it to the `main` auto-deploy.
+- Post-deploy image smoke check: on production, fetch one known published image through `/api/public/articles/<articleId>/media/<assetId>` and one `?w=480` variant, and expect 200 with `image/webp` for both. Hosted Storage once refused published images while local tests passed (see migration `20261126020000`), and nothing else checks this after a deploy.
+
+## Hosted migration state
+
+| Item                                            | State                                            | Verified by                          |
+| ----------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
+| Last applied hosted migration                   | `20261127010000` (per [STATUS.md](../STATUS.md)) | [TODO: owner to record who and when] |
+| `20261128010000_stored_body_edge_space.sql`     | Not yet applied                                  | [TODO: owner]                        |
+| `20261128020000_article_correction_history.sql` | Not yet applied                                  | [TODO: owner]                        |
+
+Apply both pending migrations with `pnpm supabase db push --dry-run`, then `pnpm supabase db push`, before or together with the deploy that needs them.
+
+## Release checklist
+
+1. Migrate: dry run, push, and confirm the hosted head matches the newest file in `supabase/migrations`.
+2. Deploy the `main` build.
+3. Post-deploy smoke check: homepage, one article, search, sign-in, the image checks above, `/api/health`, `/robots.txt` and `/sitemap.xml`.
+
+## Capacity
+
+Public pages are dynamic because of the per-request nonce CSP, and each view costs Supabase RPCs. Only the image routes and the navigation shell are cached. Expected requests per second and the Supabase and Vercel plan limits are [TODO: owner to record]. Before launch traffic, load test a production build with k6 at 50 requests per second and record the result here.
+
+## Vercel environment scopes
+
+- `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` must be scoped to Production only. [TODO: owner to confirm in the Vercel dashboard, date]
+- Preview must not point at the production database ([Environments](#environments) already requires this). [TODO: owner to confirm Preview variables in the Vercel dashboard, date]
+- Git Fork Protection must be on because the repository is public. [TODO: owner to confirm in the Vercel dashboard, date]
+- Hosted settings only a dashboard can show: [TODO: owner to record in Supabase, date: email signup disabled, Google restricted to `bc.edu`, redirect allowlist; Supabase plan, backup and point-in-time-recovery state]. `vercel.json` sets no function region, Supabase is in us-west-2, and the dashboard value is unrecorded ([TODO: record the Vercel function region]). Choose a region near us-west-2 once the owner confirms.
 
 ## Monitoring
+
+Monitoring status: `GET /api/health` (since 2026-11-28) returns 200 when the app can read its database and 503 otherwise, with no data and no secret; no external uptime monitor or error tracker is connected to it yet, which is a decision for the owner (see R-14 in the [2026-11-27 review](code-reviews/REVIEW-REPORT-2026-11-27.md)). A refused scheduled job and a missing or short `CRON_SECRET` in production now write one log line each (no secret values), visible in Vercel logs; startup still succeeds so the public site stays up.
 
 Monitor application errors, function failures, authentication anomalies, permission failures, publication/admin activity, suspicious uploads, database health, storage use, traffic/firewall events, and spending thresholds. Persist logs long enough to investigate incidents without logging secrets or article drafts unnecessarily.
 
@@ -71,7 +102,7 @@ Monitor application errors, function failures, authentication anomalies, permiss
 
 ## Rollback
 
-Application releases use Vercel rollback/promotion capabilities. Database changes require migration-specific rollback or forward-fix procedures that preserve data. Never roll application code back across an incompatible destructive migration without a tested compatibility plan.
+Application releases use Vercel rollback/promotion capabilities. See the [Vercel rollback](runbooks/vercel-rollback.md) and [Supabase restore](runbooks/supabase-restore.md) runbooks (neither rehearsed yet). Database changes require migration-specific rollback or forward-fix procedures that preserve data. Never roll application code back across an incompatible destructive migration without a tested compatibility plan.
 
 For Phase 4 Task 2, the four generated-article-slug migrations are one release unit. On a site with an older app already serving editorial writes, pause draft create/save traffic and wait for in-flight requests to finish **before** applying `20261102000000`; keep writes paused until `20261102000300` is applied and the local-equivalent RPC smoke checks pass. The intermediate migration states are not compatible with the older app. This repository has no hosted release configured yet, so the first deployment has no existing editorial traffic. After the full chain, the database ignores a valid slug field from an older running app and always derives the stored article slug from title; the new app omits the field. Rolling the app back to the older version remains writable against the completed database chain. Do not contract the old RPC payload shape until old instances and pending retries have drained and a separate compatibility review approves it. Existing article rows and slugs are not rewritten.
 
