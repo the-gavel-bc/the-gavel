@@ -32,8 +32,14 @@ alter table public.audit_events drop constraint task15_force_failure;
 select is((select count(*)::int from public.articles where id='84000000-0000-0000-0000-000000000002'),1,'failed deletion preserves article');
 select is((select count(*)::int from public.article_revisions where article_id='84000000-0000-0000-0000-000000000002'),1,'failed deletion preserves revisions');
 select is((select count(*)::int from public.homepage_selections where article_id='84000000-0000-0000-0000-000000000002'),1,'failed deletion preserves homepage selection');
+-- A correction made while the story was live (a direct row stands in for the correction call).
+insert into private.article_correction_history(article_id,previous_text,new_text,actor_user_id,request_id)
+values('84000000-0000-0000-0000-000000000002',null,'Corrected before archive','00000000-0000-0000-0000-000000000004','84000000-0000-0000-0000-000000000030');
 set local role authenticated;
 select is(public.delete_archived_article('84000000-0000-0000-0000-000000000002',1,'84000000-0000-0000-0000-000000000014',true)->>'ok','true','administrator deletes archived article');
+reset role;
+select is((select count(*)::int from private.article_correction_history where article_id='84000000-0000-0000-0000-000000000002'),1,'deleting the article keeps its correction history');
+set local role authenticated;
 select is(public.delete_archived_article('84000000-0000-0000-0000-000000000002',1,'84000000-0000-0000-0000-000000000014',true)->>'replayed','true','retry returns receipt after deletion');
 select is(public.delete_archived_article('84000000-0000-0000-0000-000000000006',1,'84000000-0000-0000-0000-000000000014',true)->>'code','request_conflict','request cannot be reused for another article');
 select is((select count(*)::int from public.list_article_audit_events(20,'article.deleted') where resource_id='84000000-0000-0000-0000-000000000002'),1,'deleted article appears in audit history');
