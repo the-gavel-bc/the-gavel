@@ -1,17 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
-  tag: vi.fn(),
-  author: vi.fn(),
+  list: vi.fn(),
 }));
 vi.mock("../public-archive/public-archive", () => ({
   getPublicArchive: mocks.archive,
 }));
-vi.mock("../public-tag-archive/public-tag-archive", () => ({
-  getPublicTagArchive: mocks.tag,
-}));
-vi.mock("../public-author-archive/public-author-archive", () => ({
-  getPublicAuthorArchive: mocks.author,
+vi.mock("../article-list/article-list", () => ({
+  listPublicArticles: mocks.list,
 }));
 import { loadMoreArchiveArticles } from "./archive-more-action";
 
@@ -44,10 +40,23 @@ it.each([
     "/letters",
     () => expect(mocks.archive).toHaveBeenCalledWith("letters", "", "", "c"),
   ],
-  ["/tags/bc", () => expect(mocks.tag).toHaveBeenCalledWith("bc", "c")],
+  [
+    "/tags/bc",
+    () =>
+      expect(mocks.list).toHaveBeenCalledExactlyOnceWith({
+        scope: { kind: "tag", slug: "bc" },
+        limit: 12,
+        cursor: "c",
+      }),
+  ],
   [
     "/authors/jane",
-    () => expect(mocks.author).toHaveBeenCalledWith("jane", "c"),
+    () =>
+      expect(mocks.list).toHaveBeenCalledExactlyOnceWith({
+        scope: { kind: "author", slug: "jane" },
+        limit: 12,
+        cursor: "c",
+      }),
   ],
 ])("reads the next page of %s", async (href, check) => {
   for (const mock of Object.values(mocks)) mock.mockResolvedValue(ok(href));

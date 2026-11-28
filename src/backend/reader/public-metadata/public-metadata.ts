@@ -5,8 +5,7 @@ import { isDraftUuid } from "@/shared/articles/draft-contract/draft-contract";
 import type { PublicArticle } from "@/backend/public-articles/public-article/public-article";
 import type { PublicArchiveResult } from "@/backend/public-articles/public-archive/public-archive";
 import type { PublicAuthorArchiveResult } from "@/backend/public-articles/public-author-archive/public-author-archive";
-export const SITE_DESCRIPTION =
-  "Independent student journalism at Boston College.";
+const SITE_DESCRIPTION = "Independent student journalism at Boston College.";
 const plainText = (value: string | null | undefined, max = 320) =>
   Array.from(
     (value ?? "")

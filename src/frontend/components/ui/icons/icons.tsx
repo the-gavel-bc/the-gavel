@@ -72,9 +72,3 @@ export const ImageIcon = () => (
     <path d="m4 18 5-5 3 3 3-3 5 5" />
   </Icon>
 );
-export const ArchiveIcon = () => (
-  <Icon>
-    <rect x="3" y="4" width="18" height="4" rx="1" />
-    <path d="M5 8v11h14V8M10 12h4" />
-  </Icon>
-);
