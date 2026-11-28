@@ -14,16 +14,21 @@ export async function getArticleContext(
     }
   };
   // Four candidates allow exclusion of the current story without an unbounded scan.
-  const section = await listPublicArticles({
+  // Both reads start together; the latest list is only used when the section
+  // list is short, and its failure only matters then (as when it ran second).
+  const sectionRead = listPublicArticles({
     scope: { kind: "section", slug: sectionSlug },
     limit: 4,
   });
+  const recentRead = listPublicArticles({
+    scope: { kind: "latest" },
+    limit: 4,
+  });
+  recentRead.catch(() => undefined);
+  const section = await sectionRead;
   if (section.kind === "ok") add(section.items);
   if (selected.size < 3) {
-    const recent = await listPublicArticles({
-      scope: { kind: "latest" },
-      limit: 4,
-    });
+    const recent = await recentRead;
     if (recent.kind === "ok") add(recent.items);
   }
   return [...selected.values()];

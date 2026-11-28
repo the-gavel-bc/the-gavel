@@ -3087,6 +3087,166 @@
         }
       },
       "want": "invalid_input"
+    },
+    {
+      "name": "body image credit of 240 emoji",
+      "target": "content",
+      "value": {
+        "format": "gavel-draft",
+        "version": 2,
+        "document": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "assetId": "A0000000-0000-4000-8000-000000000001",
+                "alt": "Photo",
+                "caption": null,
+                "credit": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+              }
+            }
+          ]
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "body image credit of 241 emoji",
+      "target": "content",
+      "value": {
+        "format": "gavel-draft",
+        "version": 2,
+        "document": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "assetId": "A0000000-0000-4000-8000-000000000001",
+                "alt": "Photo",
+                "caption": null,
+                "credit": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+              }
+            }
+          ]
+        }
+      },
+      "want": "invalid_input"
+    },
+    {
+      "name": "body image credit with leading no-break space",
+      "target": "content",
+      "value": {
+        "format": "gavel-draft",
+        "version": 2,
+        "document": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "assetId": "A0000000-0000-4000-8000-000000000001",
+                "alt": "Photo",
+                "caption": null,
+                "credit": " Jane"
+              }
+            }
+          ]
+        }
+      },
+      "want": "invalid_input"
+    },
+    {
+      "name": "body image file name with trailing narrow no-break space",
+      "target": "content",
+      "value": {
+        "format": "gavel-draft",
+        "version": 2,
+        "document": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "assetId": "A0000000-0000-4000-8000-000000000001",
+                "alt": "Photo",
+                "caption": null,
+                "name": "rally.jpg "
+              }
+            }
+          ]
+        }
+      },
+      "want": "invalid_input"
+    },
+    {
+      "name": "body image file name of 200 emoji",
+      "target": "content",
+      "value": {
+        "format": "gavel-draft",
+        "version": 2,
+        "document": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "assetId": "A0000000-0000-4000-8000-000000000001",
+                "alt": "Photo",
+                "caption": null,
+                "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+              }
+            }
+          ]
+        }
+      },
+      "want": "ok"
+    },
+    {
+      "name": "body image non-text credit",
+      "target": "content",
+      "value": {
+        "format": "gavel-draft",
+        "version": 2,
+        "document": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "assetId": "A0000000-0000-4000-8000-000000000001",
+                "alt": "Photo",
+                "caption": null,
+                "credit": 5
+              }
+            }
+          ]
+        }
+      },
+      "want": "invalid_input"
+    },
+    {
+      "name": "body image alt with trailing ideographic space",
+      "target": "content",
+      "value": {
+        "format": "gavel-draft",
+        "version": 2,
+        "document": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "image",
+              "attrs": {
+                "assetId": "A0000000-0000-4000-8000-000000000001",
+                "alt": "Photo　",
+                "caption": null
+              }
+            }
+          ]
+        }
+      },
+      "want": "invalid_input"
     }
   ]
 }

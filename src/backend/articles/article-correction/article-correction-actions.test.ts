@@ -56,7 +56,7 @@ describe("saveArticleCorrectionAction", () => {
       p_article_id: command.articleId,
       p_expected_correction: null,
       p_request_id: command.requestId,
-      p_correction: command.correction,
+      p_correction: "The date was Nov. 3.",
     });
     expect(mocks.revalidate).toHaveBeenCalledWith(
       `/dashboard/articles/${command.articleId}`,
@@ -84,6 +84,71 @@ describe("saveArticleCorrectionAction", () => {
     expect(await saveArticleCorrectionAction(command)).toEqual({
       ok: false,
       code: "unavailable",
+    });
+  });
+});
+
+describe("correction text sent to the database", () => {
+  it("is trimmed with JavaScript's rules, including Unicode spaces", async () => {
+    asEditor();
+    mocks.rpc.mockResolvedValue({
+      data: { ok: true, changed: true },
+      error: null,
+    });
+    await saveArticleCorrectionAction({
+      ...command,
+      correction: "Fixed the date.\u3000",
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "set_article_correction",
+      expect.objectContaining({ p_correction: "Fixed the date." }),
+    );
+  });
+});
+
+describe("failures and limits", () => {
+  beforeEach(() => vi.clearAllMocks());
+  it("logs only the SQLSTATE when the database call fails", async () => {
+    asEditor();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "XX000" } });
+    expect(await saveArticleCorrectionAction(command)).toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+    expect(log).toHaveBeenCalledWith("Article correction RPC failed.", {
+      code: "XX000",
+    });
+    expect(log.mock.calls[0][1]).not.toHaveProperty("correction");
+    log.mockRestore();
+  });
+  it("counts code points, so 1,500 emoji are accepted", async () => {
+    asEditor();
+    mocks.rpc.mockResolvedValue({
+      data: { ok: true, changed: true },
+      error: null,
+    });
+    expect(
+      await saveArticleCorrectionAction({
+        ...command,
+        correction: "\u{1F600}".repeat(1500),
+      }),
+    ).toEqual({ ok: true, changed: true });
+  });
+  it.each([
+    "invalid_input",
+    "forbidden",
+    "not_found",
+    "conflict",
+    "request_conflict",
+    "rate_limited",
+    "retryable",
+  ])("passes %s through unchanged", async (code) => {
+    asEditor();
+    mocks.rpc.mockResolvedValue({ data: { ok: false, code }, error: null });
+    expect(await saveArticleCorrectionAction(command)).toEqual({
+      ok: false,
+      code,
     });
   });
 });

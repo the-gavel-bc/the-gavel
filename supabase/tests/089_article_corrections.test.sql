@@ -105,5 +105,28 @@ select is(pg_temp.fix('4','e1','Second','   ')->>'ok','true','blank clears');
 select is((select correction from public.articles a join t on t.id=a.id where t.label='e1'),null,'cleared');
 select is((select correction_updated_at from public.articles a join t on t.id=a.id where t.label='e1'),null,'timestamp cleared with it');
 select is((select count(*)::int from public.audit_events where action='article.corrected'),6,'each real change is audited once');
+-- Correction history: every real change keeps the wording it replaced.
+select is((select count(*)::int from private.article_correction_history),6,
+  'six real changes, six history rows; replays and unchanged saves add none');
+select is((select array_agg(coalesce(h.previous_text,'<none>')||' -> '||coalesce(h.new_text,'<cleared>') order by h.id)
+  from private.article_correction_history h join t on t.id=h.article_id where t.label='e1'),
+  array['<none> -> Admin fixes','Admin fixes -> Second','Second -> <cleared>'],
+  'a clear is recorded with the text it removed');
+select is((select count(*)::int from private.article_correction_history h join t on t.id=h.article_id where t.label='a2'),2,
+  'an edited correction keeps its first wording');
+select ok(not has_table_privilege('authenticated','private.article_correction_history','SELECT')
+  and not has_table_privilege('anon','private.article_correction_history','SELECT'),
+  'application roles cannot read the history');
+-- Request ids are unique per actor, as for draft write receipts: another
+-- actor reusing an id must not collide; the same actor reusing it cannot.
+select lives_ok($$insert into private.article_correction_history(article_id,previous_text,new_text,actor_user_id,request_id)
+  select id,'x','y','00000000-0000-0000-0000-000000000004','89000000-0000-0000-0000-0000000000f1' from t where label='a1'$$,
+  'an actor records a history row');
+select lives_ok($$insert into private.article_correction_history(article_id,previous_text,new_text,actor_user_id,request_id)
+  select id,'x','y','00000000-0000-0000-0000-000000000003','89000000-0000-0000-0000-0000000000f1' from t where label='a1'$$,
+  'a different actor may reuse the same request id');
+select throws_ok($$insert into private.article_correction_history(article_id,previous_text,new_text,actor_user_id,request_id)
+  select id,'y','z','00000000-0000-0000-0000-000000000004','89000000-0000-0000-0000-0000000000f1' from t where label='a1'$$,
+  '23505',null,'the same actor cannot reuse a request id');
 select * from finish();
 rollback;

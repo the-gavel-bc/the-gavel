@@ -45,6 +45,20 @@ select is((select result->>'kind' from suggestions where label='blank'),'invalid
 select is((select result#>>'{items,0,slug}' from suggestions where label='percent'),'suggest-story-9','typed percent is literal text');
 select is((select jsonb_array_length(result->'items') from suggestions where label='percent'),1,'percent does not act as a wildcard');
 select is((select jsonb_array_length(result->'items') from suggestions where label='wildcard'),0,'underscore does not act as a wildcard');
+-- An article that cannot render a card (inactive section) must not make the
+-- whole prefix unavailable; it is simply left out.
+insert into public.sections(id,name,slug,active) values('2c000000-0000-0000-0000-000000000062','Offsection','suggest-off-section',false);
+insert into public.articles(id,owner_profile_id,section_id,title,slug,content,status,published_at)
+values ('5d000000-0000-0000-0000-000000000099','1c000000-0000-0000-0000-000000000061','2c000000-0000-0000-0000-000000000062',
+ 'Qvxineligible hidden story','suggest-ineligible','{"format":"gavel-draft","version":1,"document":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Body"}]}]}}','published','2026-11-02T00:00:00Z'),
+ ('5d000000-0000-0000-0000-000000000098','1c000000-0000-0000-0000-000000000061','2c000000-0000-0000-0000-000000000061',
+ 'Qvxineligible visible story','suggest-eligible','{"format":"gavel-draft","version":1,"document":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Body"}]}]}}','published','2026-11-01T00:00:00Z');
+set local role anon;
+insert into suggestions values ('mixed',public.suggest_public_articles('qvxineligible'));
+reset role;
+select is((select result->>'kind' from suggestions where label='mixed'),'ok','an ineligible match does not make the prefix unavailable');
+select is((select array_agg(i->>'slug') from suggestions,jsonb_array_elements(result->'items') i where label='mixed'),
+  array['suggest-eligible'],'only the eligible article is suggested');
 select set_config('request.path','/rpc/search_public_articles',true);
 select is(public.suggest_public_articles('zqxsuggest')->>'kind','invalid','only the direct RPC path is accepted');
 select ok(not has_function_privilege('service_role','public.suggest_public_articles(text)','execute'),'service role is not granted');

@@ -39,7 +39,15 @@ select is(public.moderate_member_profile((select user_id from moderation_fixture
   '85000000-0000-0000-0000-000000000001',true,true,true)->>'version','2','active administrator can moderate');
 select is(public.moderate_member_profile((select user_id from moderation_fixture),1,
   '85000000-0000-0000-0000-000000000001',true,true,true)->>'replayed','true','exact retry is idempotent');
+-- A stale expected version conflicts, and the same request id with other
+-- flags is refused; neither changes the profile.
+select is(public.moderate_member_profile((select user_id from moderation_fixture),1,
+  '85000000-0000-0000-0000-000000000002',false,false,false)->>'code','conflict','a stale expected version conflicts');
+select is(public.moderate_member_profile((select user_id from moderation_fixture),2,
+  '85000000-0000-0000-0000-000000000001',false,false,false)->>'code','request_conflict','a reused request id with different flags conflicts');
 reset role;
+select ok(exists(select 1 from public.profiles p join moderation_fixture f on f.user_id=p.id
+  where p.public_page_hidden and p.edit_version=2),'conflicts leave the profile unchanged');
 select ok(exists(select 1 from public.profiles p join moderation_fixture f on f.user_id=p.id
   where p.biography is null and p.display_name='Gavel contributor' and p.active),
   'moderation resets public fields while retaining profile identity and status');
