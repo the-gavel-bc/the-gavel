@@ -50,6 +50,17 @@ values ('53000000-0000-0000-0000-000000000035','63000000-0000-0000-0000-00000000
 set local role anon;
 select is(public.get_public_article('projection-public')#>>'{article,bodyImages,0,width}','2','current finalized body image descriptor returned');
 reset role;
+-- The editor-only image file name never reaches readers, at any depth, and
+-- the owner's photo timestamp is returned for the photo URL.
+update public.articles set content='{"format":"gavel-draft","version":2,"document":{"type":"doc","content":[{"type":"blockquote","content":[{"type":"image","attrs":{"assetId":"63000000-0000-0000-0000-000000000035","alt":"Photo","caption":null,"credit":"Jane","name":"secret-file.jpg"}}]}]}}'
+  where slug='projection-public';
+update public.profiles set photo_updated_at='2026-11-01T00:00:00Z' where id='10000000-0000-0000-0000-000000000002';
+set local role anon;
+select is(public.get_public_article('projection-public')->>'kind','ok','a nested named image is readable');
+select is(public.get_public_article('projection-public')#>>'{article,content,document,content,0,content,0,attrs,credit}','Jane','the credit stays');
+select ok((public.get_public_article('projection-public')#>'{article,content}')::text !~ 'secret-file|"name"','no image name key at any depth');
+select is(public.get_public_article('projection-public')#>>'{article,owner,photoUpdatedAt}' is not null,true,'the owner photo timestamp is returned');
+reset role;
 update public.profiles set active=false where id='10000000-0000-0000-0000-000000000002';
 set local role anon;
 select is(public.get_public_article('projection-public')->>'kind','unavailable','inactive owner fails closed for current article detail');

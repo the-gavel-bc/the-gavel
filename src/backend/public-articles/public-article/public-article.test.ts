@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   photoAt: null as string | null,
+  from: vi.fn(),
 }));
 vi.mock(
   "@/backend/infrastructure/supabase/public-reader/public-reader",
@@ -10,6 +11,7 @@ vi.mock(
     createPublicReaderClient: () => ({
       rpc: mocks.rpc,
       from: () => {
+        mocks.from();
         const query = {
           select: () => query,
           eq: () => query,
@@ -67,6 +69,44 @@ describe("getPublicArticle", () => {
     );
   });
 
+  it("uses the photo timestamp returned with the article and skips the profile read", async () => {
+    const at = "2026-11-01T00:00:00+00:00";
+    mocks.rpc.mockResolvedValue({
+      data: {
+        kind: "ok",
+        article: {
+          ...article,
+          owner: { ...article.owner, photoUpdatedAt: at },
+        },
+      },
+      error: null,
+    });
+    const result = await getPublicArticle("public-story");
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(result.kind === "ok" && result.article.owner).toEqual({
+      ...article.owner,
+      photoUrl: `/api/public/profiles/writer/photo?v=${Date.parse(at)}`,
+    });
+  });
+
+  it("shows no photo when the returned timestamp is null", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        kind: "ok",
+        article: {
+          ...article,
+          owner: { ...article.owner, photoUpdatedAt: null },
+        },
+      },
+      error: null,
+    });
+    const result = await getPublicArticle("public-story");
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(result.kind === "ok" && result.article.owner.photoUrl).toBe(
+      undefined,
+    );
+  });
+
   it("returns validated public detail", async () => {
     mocks.rpc.mockResolvedValue({ data: { kind: "ok", article }, error: null });
     expect(await getPublicArticle("public-story")).toEqual({
@@ -76,6 +116,37 @@ describe("getPublicArticle", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("get_public_article", {
       p_slug: "public-story",
     });
+  });
+  it("never returns the editor-only file name of a body image", async () => {
+    const withImage = {
+      ...article,
+      content: {
+        format: "gavel-draft",
+        version: 2,
+        document: {
+          type: "doc",
+          content: [
+            {
+              type: "image",
+              attrs: {
+                assetId: "60000000-0000-0000-0000-000000000701",
+                alt: "Rally",
+                caption: null,
+                credit: "Jane",
+                name: "jane-doe-arrest.jpg",
+              },
+            },
+          ],
+        },
+      },
+    };
+    mocks.rpc.mockResolvedValue({
+      data: { kind: "ok", article: withImage },
+      error: null,
+    });
+    const result = await getPublicArticle("public-story");
+    expect(JSON.stringify(result)).not.toContain("jane-doe-arrest");
+    expect(JSON.stringify(result)).toContain("Jane");
   });
   it("accepts valid text measured in Unicode code points", async () => {
     const unicodeArticle = {
