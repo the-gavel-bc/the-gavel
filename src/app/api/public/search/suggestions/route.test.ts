@@ -44,3 +44,21 @@ it("maps invalid, rate-limited and unavailable searches to safe statuses", async
   search.mockResolvedValue({ kind: "unavailable" });
   expect((await get("campus")).status).toBe(503);
 });
+
+it("caches a good answer briefly and rejects extra or repeated parameters", async () => {
+  search.mockResolvedValue({ kind: "ok", items: [] });
+  const ok = await get("campus");
+  expect(ok.headers.get("cache-control")).toBe(
+    "public, max-age=30, s-maxage=30",
+  );
+  expect(ok.headers.get("x-content-type-options")).toBe("nosniff");
+  search.mockClear();
+  for (const query of ["q=a&x=1", "q=a&q=b", "x=1"]) {
+    const response = await GET(
+      new Request(`http://localhost/api/public/search/suggestions?${query}`),
+    );
+    expect(response.status).toBe(400);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  }
+  expect(search).not.toHaveBeenCalled();
+});

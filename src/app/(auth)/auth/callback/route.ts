@@ -1,3 +1,4 @@
+import { NO_STORE } from "@/backend/infrastructure/http/cache-control/cache-control";
 import { NextResponse } from "next/server";
 import { getServerEnv } from "@/backend/infrastructure/env/server/server";
 import { createServerSupabaseClient } from "@/backend/infrastructure/supabase/server/server";
@@ -27,6 +28,6 @@ export async function GET(request: Request) {
     }
   }
   const response = NextResponse.redirect(new URL(destination, env.SITE_URL));
-  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Cache-Control", NO_STORE);
   return response;
 }

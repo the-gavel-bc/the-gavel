@@ -1,8 +1,7 @@
 "use server";
 import type { PublicArticleCard } from "@/shared/reader/article-card/article-card";
 import { getPublicArchive } from "../public-archive/public-archive";
-import { getPublicTagArchive } from "../public-tag-archive/public-tag-archive";
-import { getPublicAuthorArchive } from "../public-author-archive/public-author-archive";
+import { listPublicArticles } from "../article-list/article-list";
 
 export type ArchiveMoreResult =
   | { ok: true; items: PublicArticleCard[]; nextCursor: string | null }
@@ -16,8 +15,20 @@ const routes = {
   author: new RegExp(`^/authors/(${slug})$`, "u"),
 };
 
+async function listScope(
+  scope: { kind: "tag" | "author"; slug: string },
+  href: string,
+  cursor: string,
+) {
+  const list = await listPublicArticles({ scope, limit: 12, cursor });
+  return list.kind === "ok" ? { ...list, archive: { href } } : null;
+}
+
 // The next page of a public archive, for the "Load more articles" button.
 // Reads only what the archive page itself shows at `<href>?cursor=<cursor>`.
+// Tag and author pages skip the label lookup (the page already showed it): the
+// slug is format-checked by the route pattern and the list RPC returns no items
+// for a slug with no public articles, so an unknown slug yields an empty page.
 export async function loadMoreArchiveArticles(
   href: unknown,
   cursor: unknown,
@@ -40,9 +51,13 @@ export async function loadMoreArchiveArticles(
           : (match = routes.section.exec(href))
             ? await getPublicArchive("section", match[1], "", cursor)
             : (match = routes.tag.exec(href))
-              ? await getPublicTagArchive(match[1], cursor)
+              ? await listScope({ kind: "tag", slug: match[1] }, href, cursor)
               : (match = routes.author.exec(href))
-                ? await getPublicAuthorArchive(match[1], cursor)
+                ? await listScope(
+                    { kind: "author", slug: match[1] },
+                    href,
+                    cursor,
+                  )
                 : null;
     // A section that resolves to another canonical archive (letters) must not
     // serve pages under a second address.

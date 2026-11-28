@@ -1,13 +1,14 @@
+import { ABOUT_IMAGE_MAX_BYTES } from "@/shared/media/upload-limits/upload-limits";
 import "server-only";
 // Kept apart from about-image.ts so the pages that only read the image URL
 // (/about and Site information) do not bundle sharp.
 import sharp from "sharp";
 
-const maxBytes = 5 * 1024 * 1024;
+const maxBytes = ABOUT_IMAGE_MAX_BYTES;
 const maxSide = 8_000;
 const maxPixels = 40_000_000;
 const types = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
-export const aboutImageWidth = 1600;
+const aboutImageWidth = 1600;
 
 // Re-encode every upload to a WebP no wider than 1600px, so nothing the
 // administrator sent is stored or served as-is (metadata dropped, rotated).

@@ -65,19 +65,27 @@ export function SiteFooter({
           <h2 id="footer-links">Useful Links</h2>
           <ul className={styles.links}>
             <li>
-              <Link href="/">Home</Link>
+              <Link prefetch={false} href="/">
+                Home
+              </Link>
             </li>
             <li>
-              <Link href="/about">About</Link>
+              <Link prefetch={false} href="/about">
+                About
+              </Link>
             </li>
             {sections.map((section) => (
               <li key={section.slug}>
-                <Link href={sectionHref(section)}>{section.name}</Link>
+                <Link prefetch={false} href={sectionHref(section)}>
+                  {section.name}
+                </Link>
               </li>
             ))}
             {information?.submissionInstructions && (
               <li>
-                <Link href="/letters/how-to-submit">Submit a letter</Link>
+                <Link prefetch={false} href="/letters/how-to-submit">
+                  Submit a letter
+                </Link>
               </li>
             )}
           </ul>
@@ -89,6 +97,7 @@ export function SiteFooter({
               {readThis.map((article) => (
                 <li key={article.slug}>
                   <Link
+                    prefetch={false}
                     className={styles.story}
                     href={`/articles/${encodeURIComponent(article.slug)}`}
                   >
@@ -106,10 +115,19 @@ export function SiteFooter({
         )}
       </div>
       <div className={styles.bottom}>
-        <p>© {new Date().getUTCFullYear()} The Gavel · Boston College</p>
+        <p>
+          ©{" "}
+          {new Intl.DateTimeFormat("en-US", {
+            year: "numeric",
+            timeZone: "America/New_York",
+          }).format(new Date())}{" "}
+          The Gavel · Boston College
+        </p>
         {/* Without JavaScript any unmatched fragment scrolls to the top. */}
         <BackToTop href="#top">Back to top ↑</BackToTop>
-        <Link href="/sign-in">Member sign in</Link>
+        <Link prefetch={false} href="/sign-in">
+          Member sign in
+        </Link>
       </div>
     </footer>
   );

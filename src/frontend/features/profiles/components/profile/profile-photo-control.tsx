@@ -8,12 +8,13 @@ import {
   type ProfilePhotoResult,
 } from "@/backend/profiles/profile-photo/profile-photo-actions";
 import { Button } from "@/frontend/components/ui/button/button";
+import { PROFILE_PHOTO_MAX_BYTES } from "@/shared/media/upload-limits/upload-limits";
 import { IconButton } from "@/frontend/components/ui/icon-button/icon-button";
 import { TrashIcon } from "@/frontend/components/ui/icons/icons";
 import { useConfirm } from "@/frontend/components/ui/confirm-dialog/use-confirm";
 import styles from "./profile-photo-control.module.css";
 
-const maxBytes = 3 * 1024 * 1024;
+const maxBytes = PROFILE_PHOTO_MAX_BYTES;
 const accepted = ["image/jpeg", "image/png", "image/webp"];
 const messages: Record<string, string> = {
   invalid_type: "Choose a JPEG, PNG or WebP image.",

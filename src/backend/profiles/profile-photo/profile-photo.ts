@@ -1,7 +1,8 @@
+import { PROFILE_PHOTO_MAX_BYTES } from "@/shared/media/upload-limits/upload-limits";
 import "server-only";
 import sharp from "sharp";
 
-const maxBytes = 3 * 1024 * 1024;
+const maxBytes = PROFILE_PHOTO_MAX_BYTES;
 const maxSide = 6_000;
 const maxPixels = 24_000_000;
 const types = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
