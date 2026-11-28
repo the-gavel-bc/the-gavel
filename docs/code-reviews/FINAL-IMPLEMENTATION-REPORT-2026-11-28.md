@@ -1,6 +1,6 @@
 # Final implementation report: full codebase review (2026-11-28)
 
-Source: [REVIEW-REPORT-2026-11-28.md](REVIEW-REPORT-2026-11-28.md) and [IMPLEMENTATION-PLAN-2026-11-28.md](IMPLEMENTATION-PLAN-2026-11-28.md). The work was done in the main checkout's working tree on `main` at `a05d5f2`, with no commits, pushes or deployments. Hosted Supabase and Vercel were not changed. The six new migrations (20261128010000 to 20261128060000) exist only locally.
+Source: [REVIEW-REPORT-2026-11-28.md](REVIEW-REPORT-2026-11-28.md) and [IMPLEMENTATION-PLAN-2026-11-28.md](IMPLEMENTATION-PLAN-2026-11-28.md). The work was done in the main checkout's working tree on `main` at `a05d5f2`, and was delivered as seven small pull requests (the first attempt, one 11,620-line commit, was closed for breaking the 300-line commit target in `docs/git-github.md`). The owner applied the six new migrations (20261128010000 to 20261128060000) to hosted Supabase on 2026-11-28 after a dry run; Vercel and other hosted settings were not changed.
 
 Verification: see section below.
 
