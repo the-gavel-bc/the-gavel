@@ -10,7 +10,9 @@ export const ownershipRule = {
     const root = context.cwd;
     const source = path.relative(root, filename).split(path.sep).join("/");
     const test = /\.(test|spec)\.[cm]?[jt]sx?$/.test(source);
-    const fixture = source.endsWith("/draft-test-cases.ts");
+    const fixture =
+      source.endsWith("/draft-test-cases.ts") ||
+      source.endsWith("-test-client.ts");
     const client = context.sourceCode.ast.body.some(
       (node) =>
         node.type === "ExpressionStatement" && node.directive === "use client",
