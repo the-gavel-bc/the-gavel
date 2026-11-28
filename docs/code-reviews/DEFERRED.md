@@ -163,3 +163,10 @@ Source: [REVIEW-REPORT-2026-11-28.md](REVIEW-REPORT-2026-11-28.md); IDs refer to
 | UX-008   | Runtime check                    | Needs a real browser or device                        | Run the check in a browser or on a device                            |
 | ARCH-005 | Shared permission matrix         | Larger refactor across TypeScript and SQL             | A design note and parity tests                                       |
 | QUAL-004 | Nullable RPC signatures          | Needs a migration and type regeneration               | Write the migration, regenerate database types                       |
+
+## Deferred from the Google sign-in work (2026-11-28)
+
+| ID       | Item                                          | Why deferred                                                                                                             | What would settle it                                                                                                                                                          |
+| -------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AUTH-001 | Hide the Supabase address on Google's sign-in | A Google Cloud and Supabase dashboard change, not code. The owner chose to defer it until the production domain is final | Brand and verify the Google OAuth consent screen (name and logo, only owned domains under Authorized domains), or add a Supabase custom domain (paid add-on). Not decided yet |
+| AUTH-002 | Force a Google password prompt on sign-in     | Google documents only `none`, `consent` and `select_account` for `prompt`; `login` and `max_age` are not documented      | Google adds a documented option, or the account chooser proves to be enough                                                                                                   |

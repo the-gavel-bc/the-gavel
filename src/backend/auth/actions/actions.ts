@@ -11,7 +11,10 @@ export async function signInWithGoogle() {
     provider: "google",
     options: {
       redirectTo: new URL("/auth/callback", env.SITE_URL).href,
-      queryParams: { hd: "bc.edu" },
+      // hd is a usability hint only; eligibility is checked server-side.
+      // select_account makes Google show its account chooser every time,
+      // because signing out here does not end the visitor's Google session.
+      queryParams: { hd: "bc.edu", prompt: "select_account" },
     },
   });
   if (error || !data.url) redirect("/sign-in?error=unavailable");
