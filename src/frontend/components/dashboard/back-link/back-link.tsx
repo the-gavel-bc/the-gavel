@@ -31,7 +31,7 @@ const nested: { pattern: RegExp; label: string; parent: string }[] = [
 ];
 const nestedFor = (path: string) =>
   nested.find(({ pattern }) => pattern.test(path));
-export const labelFor = (path: string) =>
+const labelFor = (path: string) =>
   dashboardPages.find((page) => page.href === path)?.label ??
   nestedFor(path)?.label ??
   null;

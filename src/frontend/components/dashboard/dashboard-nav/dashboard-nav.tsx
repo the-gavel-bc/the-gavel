@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useLinkStatus } from "next/link";
 import { GuardedDashboardLink as Link } from "../guarded-dashboard-link/guarded-dashboard-link";
@@ -11,7 +11,7 @@ const workspace = [
 ];
 const review = { href: "/dashboard/review", label: "Review queue" };
 const admin = [
-  { href: "/dashboard/admin/articles", label: "Administration" },
+  { href: "/dashboard/admin/articles", label: "All articles" },
   { href: "/dashboard/admin/audit", label: "Article activity" },
   { href: "/dashboard/admin/homepage", label: "Homepage" },
   { href: "/dashboard/admin/members", label: "Memberships" },
@@ -47,22 +47,37 @@ export function isActive(pathname: string, { href, exact }: Item) {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function Group({ items, pathname }: { items: Item[]; pathname: string }) {
+function Group({
+  title,
+  items,
+  pathname,
+}: {
+  title: string;
+  items: Item[];
+  pathname: string;
+}) {
+  const headingId = useId();
   return (
-    <ul className={styles.list}>
-      {items.map((item) => (
-        <li key={item.href}>
-          <Link
-            className={styles.link}
-            href={item.href}
-            prefetch={false}
-            aria-current={isActive(pathname, item) ? "page" : undefined}
-          >
-            <PendingLabel label={item.label} />
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      {/* Hidden on narrow screens, but still the list's accessible name. */}
+      <p id={headingId} className={styles.heading}>
+        {title}
+      </p>
+      <ul className={styles.list} aria-labelledby={headingId}>
+        {items.map((item) => (
+          <li key={item.href}>
+            <Link
+              className={styles.link}
+              href={item.href}
+              prefetch={false}
+              aria-current={isActive(pathname, item) ? "page" : undefined}
+            >
+              <PendingLabel label={item.label} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -84,22 +99,15 @@ export function DashboardNav({
   }, [pathname]);
   return (
     <nav ref={nav} className={styles.nav} aria-label="Dashboard navigation">
-      <p className={styles.heading} aria-hidden="true">
-        Workspace
-      </p>
       <Group
+        title="Workspace"
         items={
           canReview ? [workspace[0], review, ...workspace.slice(1)] : workspace
         }
         pathname={pathname}
       />
       {isAdmin ? (
-        <>
-          <p className={styles.heading} aria-hidden="true">
-            Admin
-          </p>
-          <Group items={admin} pathname={pathname} />
-        </>
+        <Group title="Admin" items={admin} pathname={pathname} />
       ) : null}
     </nav>
   );

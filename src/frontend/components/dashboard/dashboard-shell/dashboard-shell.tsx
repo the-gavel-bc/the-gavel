@@ -43,7 +43,7 @@ export function DashboardShell({
       </header>
       <div className={styles.layout}>
         <DashboardNav isAdmin={isAdmin} canReview={canReview} />
-        <main id="main-content" className={styles.main}>
+        <main id="main-content" tabIndex={-1} className={styles.main}>
           <DashboardBackLink />
           {children}
         </main>
