@@ -85,11 +85,11 @@ Result codes shared by the draft, correction and similar write operations:
 
 ## Implemented foundation interfaces
 
-- `/sign-in` starts Google OAuth through a server action; the `bc.edu` provider hint is usability only. Server access checks require verified Google identity, a confirmed `bc.edu` email, active membership, and an active linked profile.
+- `/sign-in` starts Google OAuth through a server action; the `bc.edu` provider hint (`hd`) is usability only. The request also sends `prompt=select_account`, so Google shows its account chooser on every sign-in instead of reusing the browser's last Google account; Google does not document a way to force a password prompt. Server access checks require verified Google identity, a confirmed `bc.edu` email, active membership, and an active linked profile.
 - `GET /auth/callback` exchanges the OAuth code with PKCE, then redirects to `/dashboard`, `/access-pending`, or a safe sign-in error. Redirect origins come from validated `SITE_URL`; optional `next` destinations are restricted to local dashboard paths.
 - `getCurrentAccess()` returns `signedOut | pending | active` (`pending` is the internal name for a signed-in person who is not on the staff list; the page says "Access not approved"). It claims a matching staff-list entry first. Active access carries user ID, profile ID, display name, and role. `requireActiveMembership()` redirects denied identities; dashboard layout and page both call it.
 - `public.current_profile()` is a parameterless database function returning only the active caller's profile ID/display name. Its grants, fixed search path, and membership filter are authoritative in the migration. It never exposes identity links from other profiles.
-- Sign-out is a server action that clears the local Supabase session. Session cookies are HttpOnly, SameSite=Lax, and Secure on HTTPS origins; the foundation browser client performs anonymous reads only.
+- Sign-out is a server action that clears the local Supabase session; it does not sign the visitor out of Google. Session cookies are HttpOnly, SameSite=Lax, and Secure on HTTPS origins; the foundation browser client performs anonymous reads only.
 
 ## Implemented Phase 2 data reads
 

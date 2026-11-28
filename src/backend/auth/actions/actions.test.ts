@@ -31,7 +31,7 @@ it("starts Google sign-in restricted to bc.edu with the site callback", async ()
     provider: "google",
     options: {
       redirectTo: "https://gavel.example/auth/callback",
-      queryParams: { hd: "bc.edu" },
+      queryParams: { hd: "bc.edu", prompt: "select_account" },
     },
   });
 });
