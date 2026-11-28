@@ -9,19 +9,19 @@ import {
 import { DashboardSignOutForm } from "../../../features/auth/components/dashboard-sign-out-form/dashboard-sign-out-form";
 function Editor({ dirty }: { dirty: boolean }) {
   useDraftNavigationGuard(dirty);
-  const leave = useDraftLeaveCheck();
+  const { confirmLeave } = useDraftLeaveCheck();
   return (
     <button
-      onClick={() => {
-        if (leave()) window.location.hash = "left";
+      onClick={async () => {
+        if (await confirmLeave()) window.location.hash = "left";
       }}
     >
       Leave
     </button>
   );
 }
-it("warns while dirty, cancels deliberate leave, and cleans up after confirmation or unmount", async () => {
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+it("warns while dirty, cancels deliberate leave in page, and cleans up after confirmation or unmount", async () => {
+  const native = vi.spyOn(window, "confirm");
   const { rerender, unmount } = render(
     <DraftNavigationProvider>
       <Editor dirty />
@@ -31,7 +31,12 @@ it("warns while dirty, cancels deliberate leave, and cleans up after confirmatio
   window.dispatchEvent(event);
   expect(event.defaultPrevented).toBe(true);
   await userEvent.click(screen.getByRole("button", { name: "Leave" }));
+  expect(
+    screen.getByRole("alertdialog", { name: "Leave this page?" }),
+  ).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Stay on page" }));
   expect(window.location.hash).not.toBe("#left");
+  expect(screen.queryByRole("alertdialog")).toBeNull();
   rerender(
     <DraftNavigationProvider>
       <Editor dirty={false} />
@@ -42,17 +47,17 @@ it("warns while dirty, cancels deliberate leave, and cleans up after confirmatio
   expect(clean.defaultPrevented).toBe(false);
   await userEvent.click(screen.getByRole("button", { name: "Leave" }));
   expect(window.location.hash).toBe("#left");
-  expect(confirm).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(native).not.toHaveBeenCalled();
   unmount();
   const after = new Event("beforeunload", { cancelable: true });
   window.dispatchEvent(after);
   expect(after.defaultPrevented).toBe(false);
   window.location.hash = "";
-  confirm.mockRestore();
+  native.mockRestore();
 });
-it("cancels sign-out before submitting its server action", async () => {
+it("asks in page before sign-out submits its server action", async () => {
   const action = vi.fn(async () => {});
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(
     <DraftNavigationProvider>
       <Editor dirty />
@@ -60,9 +65,9 @@ it("cancels sign-out before submitting its server action", async () => {
     </DraftNavigationProvider>,
   );
   await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await userEvent.click(screen.getByRole("button", { name: "Stay on page" }));
   expect(action).not.toHaveBeenCalled();
-  confirm.mockReturnValue(true);
   await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await userEvent.click(screen.getByRole("button", { name: "Leave page" }));
   expect(action).toHaveBeenCalledOnce();
-  confirm.mockRestore();
 });
