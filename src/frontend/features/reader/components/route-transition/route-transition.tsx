@@ -75,7 +75,11 @@ export function RouteTransition({ children }: { children: ReactNode }) {
       if (form instanceof HTMLFormElement && form.method === "get")
         start(
           `${form.action}?${new URLSearchParams(
-            new FormData(form) as unknown as Record<string, string>,
+            // File inputs have no place in a GET address.
+            [...new FormData(form)].filter(
+              (entry): entry is [string, string] =>
+                typeof entry[1] === "string",
+            ),
           )}`,
         );
     };

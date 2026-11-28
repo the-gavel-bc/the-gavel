@@ -4,7 +4,7 @@ export function ArticlePagination({
   newestHref,
   previousHref,
   nextHref,
-  prefetch,
+  prefetch = false,
 }: {
   /** Back to the first page, shown on later pages. */
   newestHref?: string | null;

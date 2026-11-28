@@ -70,6 +70,7 @@ export function SearchSuggestions({
           {state.items.map((item) => (
             <li key={item.slug}>
               <Link
+                prefetch={false}
                 href={`/articles/${encodeURIComponent(item.slug)}`}
                 onClick={onPick}
               >
@@ -80,7 +81,12 @@ export function SearchSuggestions({
           ))}
         </ul>
       )}
-      <Link className={styles.allResults} href={all} onClick={onPick}>
+      <Link
+        prefetch={false}
+        className={styles.allResults}
+        href={all}
+        onClick={onPick}
+      >
         See all results
       </Link>
     </div>
