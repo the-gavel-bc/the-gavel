@@ -29,7 +29,7 @@ Status: CI runs on every pull request and on `main`. Branch protection settings 
 
 ## Checks and merge policy
 
-Implemented CI checks: formatting, lint, strict types, unit/component tests, RLS/database tests, end-to-end tests for affected critical flows, secret/dependency scanning, and production build. Configuring these as required GitHub branch checks is separate from implementing the workflow.
+Implemented CI checks: formatting, lint, strict types, unit/component tests, RLS/database tests, end-to-end tests for affected critical flows, secret/dependency scanning, and production build. Configuring these as required GitHub branch checks is separate from implementing the workflow. The job is named `foundation` (workflow "Foundation quality gates"); it is the single check to require on `main`. Pushes to `main` always run to completion; only superseded pull request runs are cancelled. Dependabot opens one grouped weekly pull request for minor and patch updates (`.github/dependabot.yml`); major versions arrive one at a time.
 
 Use squash merge for task branches unless preserving a deliberate multi-commit history provides value. Protect `main`, prevent direct pushes, require current checks and at least one approval, and restrict production releases to designated maintainers.
 

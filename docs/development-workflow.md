@@ -23,6 +23,10 @@ An interactive component calls an explicit Server Action for mutations; it canno
 
 Use the commands in [testing.md](testing.md) with Node.js 22 and the pinned pnpm version. Run local Supabase before database and browser checks. The CI workflow mirrors formatting, lint, strict types, tests, database reset/pgTAP/lint/type drift, build, browser tests, and security scans. A known finding is not automatically an accepted exception. Any exception requires explicit maintainer approval and a documented scope and removal condition. The former CI-only exception is retired in [ADR 0005](decisions/0005-temporary-ci-audit-exception.md); current production/full audits are unfiltered and high/critical findings remain blocking.
 
+## Constraint changes in migrations
+
+Dropping and re-adding a check constraint inside one migration holds an exclusive table lock until the migration commits, and adding the check validates every existing row while that lock is held. For a table that can grow without bound (for example `audit_events` or `draft_write_receipts`), add the constraint `not valid` in one migration and run `validate constraint` in a later one, and set `lock_timeout` so the migration fails instead of queueing behind other work. See R-12 in the [2026-11-27 review](code-reviews/REVIEW-REPORT-2026-11-27.md).
+
 ## Security-sensitive work
 
 Authentication, authorization, RLS, uploads, rich content, caching, redirects, secrets, and migrations require negative tests and review. UI permission checks never replace server and database enforcement. Follow the [Phase 1 maintainer checklist](reviews/phase-1-foundation.md#maintainer-review-steps) to record the foundation review; automated or agent review does not substitute for the second-maintainer requirement in [Git and GitHub](git-github.md#pull-requests).
