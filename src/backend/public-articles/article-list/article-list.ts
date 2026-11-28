@@ -1,4 +1,5 @@
 import "server-only";
+import { decodeCursorEnvelope } from "@/shared/pagination/cursor-envelope/cursor-envelope";
 import { publicArticleCardSchema as cardSchema } from "../article-card-schema/article-card-schema";
 import type { PublicArticleCard } from "@/shared/reader/article-card/article-card";
 
@@ -69,11 +70,10 @@ function matchesScope(cursor: Cursor, scope: PublicListScope) {
   );
 }
 function decodeCursor(encoded: string, scope: PublicListScope): Cursor | null {
-  if (!/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
   try {
-    const bytes = Buffer.from(encoded, "base64url");
-    if (bytes.toString("base64url") !== encoded) return null;
-    const parsed = cursorSchema.safeParse(JSON.parse(bytes.toString("utf8")));
+    const parsed = cursorSchema.safeParse(
+      decodeCursorEnvelope(encoded, Infinity),
+    );
     return parsed.success && matchesScope(parsed.data, scope)
       ? parsed.data
       : null;

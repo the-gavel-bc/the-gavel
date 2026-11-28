@@ -204,3 +204,7 @@ export function boundaryCases(): ContractCase[] {
   );
   return cases;
 }
+
+// Shared fixture identifiers for draft tests in any layer.
+export const articleId = "00000000-0000-0000-0000-000000000002";
+export const updatedAt = "2026-10-22T12:00:00.123456+00:00";

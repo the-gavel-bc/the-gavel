@@ -4,11 +4,11 @@ import {
   parseSaveCommand,
   parseDraftWriteResult,
 } from "./draft-action-contract";
-import { baseDraft } from "../draft-contract/draft-test-cases";
 import {
   articleId,
+  baseDraft,
   updatedAt,
-} from "../../../backend/articles/draft-queries/draft-query-test-client";
+} from "../draft-contract/draft-test-cases";
 const create = { requestId: articleId, draft: baseDraft };
 it("accepts only complete commands and canonicalizes the draft", () => {
   expect(parseCreateCommand(create)).toEqual({ ok: true, value: create });

@@ -1,4 +1,5 @@
 import "server-only";
+import { decodeCursorEnvelope } from "@/shared/pagination/cursor-envelope/cursor-envelope";
 
 import { connection } from "next/server";
 import { z } from "zod";
@@ -39,15 +40,9 @@ const rowSchema = z.object({
   in_use: z.boolean(),
 });
 function decodeCursor(value: string, kind: TaxonomyKind): string | null {
-  if (!value || value.length > 512 || !/^[A-Za-z0-9_-]+$/u.test(value))
-    return null;
   try {
-    const bytes = Buffer.from(value, "base64url");
-    if (bytes.toString("base64url") !== value) return null;
-    const parsed: unknown = JSON.parse(bytes.toString("utf8"));
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-      return null;
-    const cursor = parsed as Record<string, unknown>;
+    const cursor = decodeCursorEnvelope(value, 512);
+    if (!cursor) return null;
     return Object.keys(cursor).length === 3 &&
       cursor.version === 1 &&
       cursor.kind === kind &&
