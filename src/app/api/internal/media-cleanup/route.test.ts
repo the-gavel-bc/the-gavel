@@ -42,4 +42,30 @@ describe("scheduled media cleanup", () => {
     ).toBe(200);
     expect(m.run).toHaveBeenCalledOnce();
   });
+  it("answers 503 with no-store when the sweep reports failure", async () => {
+    process.env.VERCEL_ENV = "production";
+    process.env.CRON_SECRET = "x".repeat(32);
+    m.run.mockResolvedValue({ ok: false });
+    const response = await GET(
+      new Request("https://example.test", {
+        headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+      }),
+    );
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({ ok: false });
+  });
+  it("never puts a thrown error message in a response body", async () => {
+    process.env.VERCEL_ENV = "production";
+    process.env.CRON_SECRET = "x".repeat(32);
+    m.run.mockRejectedValue(new Error("private database detail"));
+    // The route does not catch: the framework answers with its generic 500.
+    await expect(
+      GET(
+        new Request("https://example.test", {
+          headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+        }),
+      ),
+    ).rejects.toThrow("private database detail");
+  });
 });

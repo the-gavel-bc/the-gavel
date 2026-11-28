@@ -116,7 +116,9 @@ it("validates before transport and treats thrown transport errors as uncertain",
   await act(async () => {
     await result.current.submit();
   });
-  expect(result.current.fieldErrors.title).toBeTruthy();
+  expect(result.current.fieldErrors.title).toBe(
+    "Enter 1–240 characters. Remove edge whitespace and control characters.",
+  );
   expect(actions.create).not.toHaveBeenCalled();
   act(() => result.current.update(baseDraft));
   actions.create.mockRejectedValue(new Error("private network error"));
