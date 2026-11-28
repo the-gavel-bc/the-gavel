@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Throwaway local scripts, not part of the application.
+    "docs/reviews/reproductions/**/*.cjs",
   ]),
 ]);
 

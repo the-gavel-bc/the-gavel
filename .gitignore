@@ -42,3 +42,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local review and debugging artifacts
+/screenshots/
+/.claude/launch.json
+/.claude/settings.local.json
+/docs/reviews/reproductions/*.cjs
