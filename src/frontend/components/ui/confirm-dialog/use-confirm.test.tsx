@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { expect, it } from "vitest";
 import { hasUnsafeEditorialText } from "@/shared/articles/draft-contract/draft-contract";
 import { useConfirm } from "./use-confirm";
@@ -105,4 +106,49 @@ it("keeps an invalid note in the dialog until it is corrected", async () => {
   expect(note).toHaveValue("Revise the lede\u000b");
   fireEvent.change(note, { target: { value: "Revise the lede" } });
   expect(confirm).toBeEnabled();
+});
+
+it("keeps Tab inside the dialog, wrapping at both ends", async () => {
+  render(<Harness onAnswer={() => undefined} />);
+  await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+  const keep = screen.getByRole("button", { name: "Keep editing" });
+  const del = screen.getByRole("button", { name: "Delete" });
+  expect(keep).toHaveFocus();
+  await userEvent.tab();
+  expect(del).toHaveFocus();
+  await userEvent.tab();
+  expect(keep).toHaveFocus();
+  await userEvent.tab({ shift: true });
+  expect(del).toHaveFocus();
+  // Focus that somehow left the dialog comes back to it.
+  screen.getByRole("button", { name: "Ask" }).focus();
+  await userEvent.tab();
+  expect(keep).toHaveFocus();
+});
+
+it("moves focus to the main region when the opener is gone after answering", async () => {
+  function Gone() {
+    const { confirm, confirmDialog } = useConfirm();
+    const [shown, setShown] = useState(true);
+    return (
+      <main id="main-content" tabIndex={-1}>
+        {shown && (
+          <button
+            type="button"
+            onClick={async () => {
+              setShown(false);
+              await confirm({ title: "Delete it?", message: "Sure?" });
+            }}
+          >
+            Ask
+          </button>
+        )}
+        {confirmDialog}
+      </main>
+    );
+  }
+  render(<Gone />);
+  await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+  await userEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+  expect(document.getElementById("main-content")).toHaveFocus();
 });

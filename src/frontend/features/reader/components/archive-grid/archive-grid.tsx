@@ -23,7 +23,9 @@ export function ArchiveGrid({
         <h1>Archive temporarily unavailable</h1>
         <p>Please try again in a moment.</p>
         <p>
-          <Link href="/">Home</Link>
+          <Link prefetch={false} href="/">
+            Home
+          </Link>
         </p>
       </div>
     );
@@ -52,6 +54,9 @@ export function ArchiveGrid({
         </div>
       )}
       <ArchiveMore
+        // A new server render (a different archive, or "Newest articles") must
+        // start from its own cards, not the batches appended to the last one.
+        key={`${archive.href}|${result.continuation ? result.nextCursor : "first"}|${result.items[0]?.id ?? ""}`}
         href={archive.href}
         newestHref={result.continuation ? archive.href : null}
         nextCursor={result.nextCursor}

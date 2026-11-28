@@ -37,11 +37,16 @@ export function ArticleCard({
   return (
     <article className={styles.card}>
       {!home && (
-        <Link className={styles.section} href={sectionHref(article.section)}>
+        <Link
+          prefetch={false}
+          className={styles.section}
+          href={sectionHref(article.section)}
+        >
           {article.section.name}
         </Link>
       )}
       <Link
+        prefetch={false}
         className={styles.story}
         href={`/articles/${encodeURIComponent(article.slug)}`}
         aria-label={article.title}

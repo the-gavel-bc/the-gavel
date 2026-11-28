@@ -12,6 +12,9 @@ import styles from "./archive-grid.module.css";
 // Appends at most this many batches in place; after that the link opens the
 // next page normally, so a long session does not grow the page without end.
 const maxLoads = 5;
+// After a failed load the same link is renamed; the status names it exactly.
+const loadLabel = "Load more articles";
+const fallbackLabel = "Open next page";
 
 // "Load more articles": a real link to `?cursor=` (works without JavaScript
 // and for crawlers) that, with JavaScript, appends the next stories below.
@@ -35,6 +38,8 @@ export function ArchiveMore({
   const [loads, setLoads] = useState(0);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
+  // After a failed load the same link opens the next page normally.
+  const [failed, setFailed] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const nextHref = cursor
@@ -65,8 +70,9 @@ export function ArchiveMore({
     if (!result.ok) {
       // The next press follows the plain link instead.
       setLoads(maxLoads);
+      setFailed(true);
       setStatus(
-        "More articles could not load. Select Load more articles to open the next page.",
+        `More articles could not load. Select ${fallbackLabel} to continue.`,
       );
       return;
     }
@@ -120,7 +126,11 @@ export function ArchiveMore({
       </p>
       {(newestHref || nextHref) && (
         <nav className={pagination.pagination} aria-label="Article pages">
-          {newestHref && <Link href={newestHref}>Newest articles</Link>}
+          {newestHref && (
+            <Link prefetch={false} href={newestHref}>
+              Newest articles
+            </Link>
+          )}
           {nextHref && (
             <a
               href={nextHref}
@@ -128,7 +138,7 @@ export function ArchiveMore({
               aria-disabled={pending || undefined}
               onClick={(event) => void load(event)}
             >
-              {pending ? "Loading…" : "Load more articles"}
+              {pending ? "Loading…" : failed ? fallbackLabel : loadLabel}
             </a>
           )}
         </nav>

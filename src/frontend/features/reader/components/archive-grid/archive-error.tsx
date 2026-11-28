@@ -15,7 +15,9 @@ export function ArchiveError({
         Try again
       </button>
       <p>
-        <Link href="/">Home</Link>
+        <Link prefetch={false} href="/">
+          Home
+        </Link>
       </p>
     </div>
   );

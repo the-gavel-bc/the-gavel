@@ -40,7 +40,7 @@ it("renders the approved author dashboard without admin navigation", async () =>
   render(await DashboardLayout({ children: await DashboardPage(params()) }));
   expect(screen.getByRole("heading", { name: "My articles" })).toBeVisible();
   expect(
-    screen.queryByRole("link", { name: "Administration" }),
+    screen.queryByRole("link", { name: "All articles" }),
   ).not.toBeInTheDocument();
 });
 it.each(["/sign-in", "/access-pending"])(

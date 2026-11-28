@@ -9,11 +9,13 @@ export function ArchiveHeader({ archive }: { archive: PublicArchiveContext }) {
       <nav aria-label="Breadcrumbs">
         <ol>
           <li>
-            <Link href="/">Home</Link>
+            <Link prefetch={false} href="/">
+              Home
+            </Link>
           </li>
           {archive.category && (
             <li>
-              <Link href={sectionHref(archive.section)}>
+              <Link prefetch={false} href={sectionHref(archive.section)}>
                 {archive.section.name}
               </Link>
             </li>
@@ -26,7 +28,9 @@ export function ArchiveHeader({ archive }: { archive: PublicArchiveContext }) {
       <h1>{archive.title}</h1>
       {archive.isLetters && (
         <p className={styles.submit}>
-          <Link href="/letters/how-to-submit">How to submit a letter</Link>
+          <Link prefetch={false} href="/letters/how-to-submit">
+            How to submit a letter
+          </Link>
         </p>
       )}
       <CategoryChips archive={archive} />

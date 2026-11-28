@@ -87,8 +87,29 @@ it("falls back to the plain link after a failure", async () => {
   );
   await press();
   expect(screen.getByRole("status")).toHaveTextContent("could not load");
-  expect(await press()).toBe(true);
+  // The status names the link as it is now labelled.
+  const link = screen.getByRole("link", { name: "Open next page" });
+  expect(screen.getByRole("status")).toHaveTextContent(
+    `Select ${link.textContent}`,
+  );
+  // The same link now says what it will do: open the next page.
+  expect(await press("Open next page")).toBe(true);
   expect(mocks.load).toHaveBeenCalledTimes(1);
+});
+
+it("ignores a second activation while a load is in flight", async () => {
+  let finish!: (value: unknown) => void;
+  mocks.load.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  render(
+    <ArchiveMore href="/sections/news" newestHref={null} nextCursor="c1" />,
+  );
+  const link = screen.getByRole("link", { name: "Load more articles" });
+  expect(fireEvent.click(link)).toBe(false);
+  expect(fireEvent.click(link)).toBe(false);
+  expect(mocks.load).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    finish({ ok: true, items: [card(13)], nextCursor: null });
+  });
 });
 
 it("stops appending after five loads and lets the link open a fresh page", async () => {

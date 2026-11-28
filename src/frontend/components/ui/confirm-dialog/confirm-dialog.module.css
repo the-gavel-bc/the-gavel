@@ -15,7 +15,11 @@
   color: var(--color-ink);
   display: grid;
   gap: var(--space-3);
+  /* Stays within the viewport at 320px / 400% zoom; the dialog scrolls so
+     Confirm and Cancel remain reachable. */
+  max-height: calc(100dvh - 2 * var(--space-4));
   max-width: 26rem;
+  overflow-y: auto;
   padding: var(--space-6);
   width: 100%;
 }

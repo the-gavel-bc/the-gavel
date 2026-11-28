@@ -112,10 +112,15 @@ export function SiteInformationPage({
         </>
       )}
       <nav aria-label="Publication information">
-        <Link href={about ? "/letters/how-to-submit" : "/about"}>
+        <Link
+          prefetch={false}
+          href={about ? "/letters/how-to-submit" : "/about"}
+        >
           {about ? "How to Submit" : "About The Gavel"}
         </Link>
-        <Link href="/">Home</Link>
+        <Link prefetch={false} href="/">
+          Home
+        </Link>
       </nav>
     </article>
   );

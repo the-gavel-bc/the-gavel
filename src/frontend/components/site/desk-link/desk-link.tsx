@@ -40,6 +40,7 @@ export function DeskLink() {
       : "author";
   return (
     <Link
+      prefetch={false}
       className={styles.desk}
       href="/dashboard"
       aria-label={`Your desk (${desk.displayName}, ${role})`}

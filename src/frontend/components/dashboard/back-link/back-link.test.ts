@@ -25,7 +25,7 @@ it("returns to the previous page with its filters", () => {
     ),
   ).toEqual({
     href: "/dashboard/admin/articles?status=published&search=bc",
-    label: "Administration",
+    label: "All articles",
   });
   expect(
     backTarget("/dashboard/articles/abc", "/dashboard/admin/articles/abc"),

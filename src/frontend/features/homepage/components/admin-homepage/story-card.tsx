@@ -128,6 +128,7 @@ export function SlotCard({
               variant="secondary"
               disabled={blocked || index === 0}
               onClick={() => onShift(-1)}
+              data-focus-key={`move:${story.id}:left`}
               label={`Move ${story.title} left in ${label}`}
               icon={<ArrowLeftIcon />}
             />
@@ -135,6 +136,7 @@ export function SlotCard({
               variant="secondary"
               disabled={blocked || index === count - 1}
               onClick={() => onShift(1)}
+              data-focus-key={`move:${story.id}:right`}
               label={`Move ${story.title} right in ${label}`}
               icon={<ArrowRightIcon />}
             />
@@ -144,6 +146,7 @@ export function SlotCard({
           variant="danger"
           disabled={blocked}
           onClick={onRemove}
+          data-focus-key={`remove:${story.id}`}
           label={
             group === "lead"
               ? "Remove lead"

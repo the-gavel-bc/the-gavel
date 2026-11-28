@@ -20,7 +20,7 @@ describe("DashboardShell", () => {
     expect(screen.getAllByRole("contentinfo")).toHaveLength(1);
     expect(screen.getByText("Signed in as Alex Author")).toBeVisible();
     expect(
-      screen.queryByRole("link", { name: "Administration" }),
+      screen.queryByRole("link", { name: "All articles" }),
     ).not.toBeInTheDocument();
   });
 
@@ -31,8 +31,9 @@ describe("DashboardShell", () => {
       </DashboardShell>,
     );
 
-    expect(
-      screen.getByRole("link", { name: "Administration" }),
-    ).toHaveAttribute("href", "/dashboard/admin/articles");
+    expect(screen.getByRole("link", { name: "All articles" })).toHaveAttribute(
+      "href",
+      "/dashboard/admin/articles",
+    );
   });
 });

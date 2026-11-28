@@ -45,3 +45,16 @@
     margin-block: 1.5rem;
   }
 }
+
+/* Announced by screen readers only. */
+.srOnly {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

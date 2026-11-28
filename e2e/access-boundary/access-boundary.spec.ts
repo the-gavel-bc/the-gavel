@@ -45,9 +45,7 @@ test("approved author sees empty dashboard without administrator controls", asyn
   await expect(
     page.getByRole("heading", { name: "My articles" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Administration" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("link", { name: "All articles" })).toHaveCount(0);
   expect(response?.headers()["cache-control"]).toContain("no-store");
   await page.keyboard.press("Tab");
   await expectVisibleFocus(page.getByRole("link", { name: "Skip to content" }));
@@ -58,9 +56,7 @@ test("administrator sees administrator navigation", async ({
 }) => {
   await setLocalSession(context, 4);
   await page.goto("/dashboard");
-  await expect(
-    page.getByRole("link", { name: "Administration" }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "All articles" })).toBeVisible();
 });
 test("forged session cookie cannot reveal dashboard content", async ({
   context,
