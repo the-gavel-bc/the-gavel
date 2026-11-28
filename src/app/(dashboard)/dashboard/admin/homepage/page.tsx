@@ -2,7 +2,7 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { requireActiveMembership } from "@/backend/auth/access/access";
 import { getHomepageImageUrls } from "@/backend/homepage/homepage-curation/homepage-images";
-import { listHomepageStoriesAction } from "@/backend/homepage/homepage-curation/homepage-stories-action";
+import { listHomepageStoriesAction } from "@/backend/homepage/homepage-curation/homepage-stories-actions";
 import {
   getAdminHomepageCuration,
   type HomepageArticle,

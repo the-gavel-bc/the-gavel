@@ -108,3 +108,45 @@ it("a resized request is still denied when the original is not public", async ()
   );
   expect(response.status).toBe(404);
 });
+it("rejects extra or repeated query parameters before reading the image", async () => {
+  for (const query of ["w=480&x=1", "x=1", "w=480&w=960", "utm_source=a"]) {
+    const response = await GET(
+      new Request(`https://example.com/x?${query}`),
+      context,
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  }
+  expect(mocks.read).not.toHaveBeenCalled();
+});
+it("a corrupt original fails the resize with an uncached 503", async () => {
+  mocks.read.mockResolvedValue({
+    kind: "ok",
+    bytes: new Uint8Array([1, 2, 3]),
+  });
+  const response = await GET(
+    new Request("https://example.com/x?w=480"),
+    context,
+  );
+  expect(response.status).toBe(503);
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+});
+it("HEAD with a width returns the resized length and no body", async () => {
+  const sharp = (await import("sharp")).default;
+  const original = await sharp({
+    create: { width: 2000, height: 1000, channels: 3, background: "#123456" },
+  })
+    .webp()
+    .toBuffer();
+  mocks.read.mockResolvedValue({ kind: "ok", bytes: new Uint8Array(original) });
+  const get = await GET(new Request("https://example.com/x?w=480"), context);
+  const head = await HEAD(
+    new Request("https://example.com/x?w=480", { method: "HEAD" }),
+    context,
+  );
+  expect(head.status).toBe(200);
+  expect(await head.text()).toBe("");
+  expect(head.headers.get("content-length")).toBe(
+    String((await get.arrayBuffer()).byteLength),
+  );
+});

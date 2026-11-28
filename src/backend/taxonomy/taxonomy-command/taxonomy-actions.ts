@@ -8,7 +8,7 @@ import {
   parseTaxonomyResult,
   type TaxonomyCommand,
   type TaxonomyResult,
-} from "../../../shared/taxonomy/taxonomy-command/taxonomy-command";
+} from "@/shared/taxonomy/taxonomy-command/taxonomy-command";
 
 export async function updateTaxonomyAction(
   command: TaxonomyCommand,

@@ -38,7 +38,9 @@ export function SlotBoard({
   return (
     <div className={styles.board}>
       <section aria-label={groupLabel.lead} className={styles.leadSection}>
-        <h2>{groupLabel.lead}</h2>
+        <h2 tabIndex={-1} data-focus-key="heading:lead">
+          {groupLabel.lead}
+        </h2>
         <ol className={styles.leadSlot}>
           {choices.lead ? (
             <SlotCard
@@ -71,7 +73,7 @@ export function SlotBoard({
             aria-label={groupLabel[group]}
             className={styles.rowSection}
           >
-            <h2>
+            <h2 tabIndex={-1} data-focus-key={`heading:${group}`}>
               {groupLabel[group]}{" "}
               <span className={styles.count}>
                 {stories.length}/{ROW_LIMIT}

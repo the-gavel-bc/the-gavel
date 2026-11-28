@@ -13,6 +13,8 @@ Public article photos were served as single WebP files up to 2400 px wide, so ph
 
 The public media route accepts an optional `w` of 480, 960 or 1600. It runs the existing projection, Storage download and integrity checks on the original first, then resizes it with sharp to WebP at quality 80, without enlarging. Any other `w` value returns the generic 404 with no-store. Responses keep the approved five-minute public cache, so the takedown bound is unchanged. Reader components emit a `srcset` of the smaller widths plus the original, with a measured `sizes` value for each placement. Private previews and the dashboard keep full-size images.
 
+`pnpm-workspace.yaml` sets `allowBuilds: sharp: false`, so pnpm does not run sharp's install scripts. Verifiable from `pnpm-lock.yaml`: sharp 0.35.5 resolves to prebuilt platform packages (for example `@img/sharp-linux-x64`), so no local build is needed. [TODO: confirm sharp installs its prebuilt binary on Vercel; a production `?w=480` request returning image/webp proves it]
+
 ## Alternatives considered
 
 - **Store variants at upload.** This adds Storage objects, finalization steps, hashes and cleanup paths. It also widens the Storage authorization policy, which only allows known finalized keys. It is more code on the most security-sensitive path.

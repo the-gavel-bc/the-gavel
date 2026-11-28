@@ -172,12 +172,21 @@ test("dirty app links sign-out and reload can be canceled while clean navigation
   page.on("request", (request) => {
     if (request.method() === "POST") posts++;
   });
+  // In-page leave confirmation; declining keeps the unsaved input.
+  const stay = async () => {
+    await expect(
+      page.getByRole("alertdialog", { name: "Leave this page?" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Stay on page" }).click();
+    await expect(title).toHaveValue("Keep this unsaved input");
+  };
   for (const name of ["My articles", "Back to My articles"]) {
     await page.getByRole("link", { name, exact: true }).click();
-    await expect(title).toHaveValue("Keep this unsaved input");
+    await stay();
   }
   await page.getByRole("button", { name: "Sign out" }).click();
-  expect(dialogs).toBe(3);
+  await stay();
+  expect(dialogs).toBe(0);
   expect(posts).toBe(0);
   const newTabModifier = process.platform === "darwin" ? "Meta" : "Control";
   const [popup] = await Promise.all([
@@ -188,10 +197,10 @@ test("dirty app links sign-out and reload can be canceled while clean navigation
   ]);
   await popup.waitForLoadState("domcontentloaded");
   await popup.close();
-  expect(dialogs).toBe(3);
+  expect(dialogs).toBe(0);
   // Trigger reload without waiting for a navigation that the user deliberately cancels.
   await page.evaluate(() => window.location.reload());
-  expect(dialogs).toBe(4);
+  expect(dialogs).toBe(1);
   await expect(title).toHaveValue("Keep this unsaved input");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(
@@ -199,7 +208,7 @@ test("dirty app links sign-out and reload can be canceled while clean navigation
   ).toBeVisible();
   await page.getByRole("link", { name: "My articles", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  expect(dialogs).toBe(4);
+  expect(dialogs).toBe(1);
   page.off("dialog", dismiss);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);

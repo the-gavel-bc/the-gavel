@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { DraftDocument } from "@/shared/articles/draft-contract/draft-contract";
 import { draftInputKey } from "./draft-input-key";
-import { baseDraft } from "../../../../shared/articles/draft-contract/draft-test-cases";
+import { baseDraft } from "@/shared/articles/draft-contract/draft-test-cases";
 import {
   createDraftSaveState,
   reduceDraftSave,

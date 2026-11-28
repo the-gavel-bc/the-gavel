@@ -1,4 +1,5 @@
 import "server-only";
+import { decodeCursorEnvelope } from "@/shared/pagination/cursor-envelope/cursor-envelope";
 
 import { connection } from "next/server";
 import { z } from "zod";
@@ -7,7 +8,7 @@ import { createServerSupabaseClient } from "@/backend/infrastructure/supabase/se
 import {
   isDatabaseTimestamp,
   isDraftUuid,
-} from "../../../shared/articles/draft-cursor/draft-cursor";
+} from "@/shared/articles/draft-cursor/draft-cursor";
 
 export const auditActionSchema = z.enum([
   "article.created",
@@ -68,15 +69,9 @@ function encodeCursor(value: Omit<Cursor, "version">): string {
 }
 
 function decodeCursor(value: string): Cursor | null {
-  if (!value || value.length > 512 || !/^[A-Za-z0-9_-]+$/u.test(value))
-    return null;
   try {
-    const bytes = Buffer.from(value, "base64url");
-    if (bytes.toString("base64url") !== value) return null;
-    const parsed: unknown = JSON.parse(bytes.toString("utf8"));
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-      return null;
-    const cursor = parsed as Record<string, unknown>;
+    const cursor = decodeCursorEnvelope(value, 512);
+    if (!cursor) return null;
     if (
       Object.keys(cursor).length !== 5 ||
       cursor.version !== 1 ||

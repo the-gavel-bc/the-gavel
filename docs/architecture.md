@@ -4,7 +4,7 @@ Status: Implemented and in production (2026-11-26): public reader, editorial das
 
 ## System overview
 
-The Gavel will be a server-first Next.js application deployed to Vercel. Supabase provides Google-backed authentication, PostgreSQL, Row Level Security, and object storage. Public requests render only published content. Authenticated mutations pass through server-side application logic and remain subject to database authorization.
+The Gavel is a server-first Next.js application deployed to Vercel. Supabase provides Google-backed authentication, PostgreSQL, Row Level Security, and object storage. Public requests render only published content. Authenticated mutations pass through server-side application logic and remain subject to database authorization.
 
 ```text
 Browser
@@ -15,16 +15,16 @@ Browser
 
 ## Technology choices
 
-| Area           | Technology                 | Reason                                                            | Status                  |
-| -------------- | -------------------------- | ----------------------------------------------------------------- | ----------------------- |
-| Language       | TypeScript                 | Shared types and strict boundary validation                       | Approved                |
-| Web framework  | Next.js                    | Server rendering, routing, metadata, and Vercel integration       | Approved                |
-| Hosting        | Vercel                     | Managed deployments, previews, TLS, edge protection, and rollback | Approved                |
-| Authentication | Supabase Auth with Google  | Managed OAuth and Supabase session integration                    | Approved                |
-| Database       | Supabase PostgreSQL        | Relational integrity, search support, migrations, and RLS         | Approved                |
-| Media          | Supabase Storage           | Managed object storage integrated with RLS                        | Approved                |
-| Styling        | Global CSS and CSS Modules | Small publication-owned design system                             | Implemented             |
-| Editor library | Tiptap                     | Constrained JSON adapter; explicit Save; see ADR 0007             | Accepted; not installed |
+| Area           | Technology                 | Reason                                                            | Status                   |
+| -------------- | -------------------------- | ----------------------------------------------------------------- | ------------------------ |
+| Language       | TypeScript                 | Shared types and strict boundary validation                       | Approved                 |
+| Web framework  | Next.js                    | Server rendering, routing, metadata, and Vercel integration       | Approved                 |
+| Hosting        | Vercel                     | Managed deployments, previews, TLS, edge protection, and rollback | Approved                 |
+| Authentication | Supabase Auth with Google  | Managed OAuth and Supabase session integration                    | Approved                 |
+| Database       | Supabase PostgreSQL        | Relational integrity, search support, migrations, and RLS         | Approved                 |
+| Media          | Supabase Storage           | Managed object storage integrated with RLS                        | Approved                 |
+| Styling        | Global CSS and CSS Modules | Small publication-owned design system                             | Implemented              |
+| Editor library | Tiptap                     | Constrained JSON adapter; explicit Save; see ADR 0007             | Implemented (Tiptap 3.x) |
 
 ## Boundaries and responsibilities
 
@@ -162,4 +162,21 @@ The `(home)` layout, homepage and homepage failure metadata use one exported Rea
 
 Task 20 formats metadata from the same request-cached anonymous DTO used by each page. The formatter reads only the validated canonical origin, never request Host/forwarded headers, and performs no database query. It permits existing public path shapes only, uses stored article/profile slugs and checked public media descriptors, and adds no persistent cache. Private/error/search and continuation variants clear canonical/social inheritance and carry appropriate noindex policy.
 
-The supported `htmlLimitedBots: /.*/` setting keeps metadata in the initial head for all clients. It waits for the existing visibility read before flushing metadata; production proof confirms one article RPC per page/metadata render. Public image caching remains separately bounded by the approved policy. The existing matched-resource 404 initial-body framework blocker remains a release gate. See the [Task 20 plan](superpowers/plans/2026-11-10-public-page-metadata.md).
+The supported `htmlLimitedBots: /.*/` setting keeps metadata in the initial head for all clients. It waits for the existing visibility read before flushing metadata; production proof confirms one article RPC per page/metadata render. Public image caching remains separately bounded by the approved policy; the public image route also resizes on request (`?w=`), limited to two concurrent resizes per process; a request that finds both slots busy waits up to 2 seconds, then gets a retryable 503 (it never serves the stored original, which can be 10 MB), as recorded in [ADR 0016](decisions/0016-resize-public-images-on-request.md). The existing matched-resource 404 initial-body framework blocker remains a release gate. See the [Task 20 plan](superpowers/plans/2026-11-10-public-page-metadata.md).
+
+## Advisory lock order
+
+Database functions serialize related writes with transaction-level advisory locks (`pg_advisory_xact_lock`). The keys, from `supabase/migrations`:
+
+| Key                      | Guards                                                 |
+| ------------------------ | ------------------------------------------------------ |
+| `72300320261107`         | Global editorial writes (taken by most editorial RPCs) |
+| `72300320261106`         | Membership and profile changes                         |
+| `72300320261112`         | Tag creation and taxonomy name or slug reuse           |
+| `72300320261102`         | Generated article slugs and retired-slug writes        |
+| `72300320261124`         | Demo article import                                    |
+| `(1617, 1)`, `(1617, 2)` | Public search and sitemap admission (separate lanes)   |
+
+Order established from the current function definitions: `107` is always taken first, then `106` (`manage_contributor_profile`, `create_guest_contributor`, `moderate_member_profile`, `save_own_public_profile`), `112` (`manage_tag`) or `102` (`delete_archived_article`). The demo import takes `124` and then `112` (through `private.demo_import_tag`) and never `107`. Account erasure and the orphan-credit cleanup use `pg_try_advisory_xact_lock` on `107` then `106` and fail fast instead of waiting. No function takes the `(1617, n)` keys together with another key.
+
+New functions must acquire locks in this order: `107` before any other editorial key. [TODO: no existing function takes any two of `106`, `112` and `102` together, so their relative order is not established; decide it before adding a function that needs two of them.] [TODO: `124` versus `107` and `106` is not established.]

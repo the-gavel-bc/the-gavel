@@ -1,27 +1,40 @@
 "use client";
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import { useRef, type ComponentProps } from "react";
 import { useDraftLeaveCheck } from "../draft-navigation-guard/draft-navigation-guard";
 export function GuardedDashboardLink({
   onNavigate,
   href,
   ...props
 }: ComponentProps<typeof Link>) {
-  const leave = useDraftLeaveCheck();
+  const { isDirty, confirmLeave } = useDraftLeaveCheck();
+  const anchor = useRef<HTMLAnchorElement>(null);
+  // Set once the visitor agreed to leave, so the repeated click goes through.
+  const confirmed = useRef(false);
   return (
     <Link
       {...props}
+      ref={anchor}
       href={href}
       onNavigate={(event) => {
-        if (typeof href === "string" && href.startsWith("#")) {
+        if (
+          confirmed.current ||
+          typeof href !== "string" ||
+          href.startsWith("#") ||
+          !isDirty()
+        ) {
+          confirmed.current = false;
           onNavigate?.(event);
           return;
         }
-        if (!leave()) {
-          event.preventDefault();
-          return;
-        }
-        onNavigate?.(event);
+        // The in-page dialog is asynchronous, so cancel now and click again
+        // (through the same navigation path) once the visitor agrees.
+        event.preventDefault();
+        void confirmLeave().then((ok) => {
+          if (!ok) return;
+          confirmed.current = true;
+          anchor.current?.click();
+        });
       }}
     />
   );

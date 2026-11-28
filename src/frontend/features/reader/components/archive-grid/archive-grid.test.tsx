@@ -173,3 +173,22 @@ it("renders sectionless tag archives as a grid without section-only controls", (
     screen.getByRole("link", { name: "Load more articles" }),
   ).toHaveAttribute("href", "/tags/campus-life?cursor=opaque_token");
 });
+
+it("starts again from the new page's own cards when the server render changes", () => {
+  const { rerender } = render(<ArchiveGrid result={result} />);
+  // A different server render (for example "Newest articles") replaces the grid.
+  expect(
+    screen.getByRole("link", { name: "Load more articles" }),
+  ).toBeVisible();
+  rerender(
+    <ArchiveGrid
+      result={{
+        ...result,
+        items: [card(30), card(31)],
+        nextCursor: "next_token",
+      }}
+    />,
+  );
+  expect(screen.queryByText("Story 2")).not.toBeInTheDocument();
+  expect(screen.getByText("Story 31")).toBeVisible();
+});

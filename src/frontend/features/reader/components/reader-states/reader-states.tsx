@@ -26,10 +26,14 @@ export function ReaderState({
           : "Please try again in a moment."}
       </p>
       {kind === "unavailable" && retryHref && (
-        <Link href={retryHref}>Try again</Link>
+        <Link prefetch={false} href={retryHref}>
+          Try again
+        </Link>
       )}
       {kind === "empty" && action && (
-        <Link href={action.href}>{action.label} →</Link>
+        <Link prefetch={false} href={action.href}>
+          {action.label} →
+        </Link>
       )}
     </section>
   );

@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { getServerEnv } from "@/backend/infrastructure/env/server/server";
-import type { Database } from "../../../../shared/database/database.types";
+import type { Database } from "@/shared/database/database.types";
 
 export function createServiceSupabaseClient() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

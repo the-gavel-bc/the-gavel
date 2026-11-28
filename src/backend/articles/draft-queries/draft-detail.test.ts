@@ -6,7 +6,7 @@ import {
   queryTestClient,
   updatedAt,
 } from "./draft-query-test-client";
-import { baseDraft } from "../../../shared/articles/draft-contract/draft-test-cases";
+import { baseDraft } from "@/shared/articles/draft-contract/draft-test-cases";
 const mocks = vi.hoisted(() => ({ guard: vi.fn(), client: vi.fn() }));
 vi.mock("@/backend/auth/access/access", () => ({
   requireActiveMembership: mocks.guard,
@@ -15,11 +15,9 @@ vi.mock("@/backend/infrastructure/supabase/server/server", () => ({
   createServerSupabaseClient: mocks.client,
 }));
 vi.mock("next/server", () => ({ connection: vi.fn() }));
-import {
-  getDraftDetail,
-  getDraftOptions,
-  getDraftEditorData,
-} from "./draft-queries";
+import { getDraftEditorData, getDraftOptions } from "./draft-queries";
+
+const detailOf = async (id: string) => (await getDraftEditorData(id)).detail;
 let http: ReturnType<typeof queryTestClient>;
 const row = {
   id: articleId,
@@ -54,7 +52,7 @@ it("reads body and associations in one snapshot and retains unavailable IDs", as
     ],
   });
   for (let i = 0; i < 4; i++) http.respond([]);
-  const result = await getDraftDetail(articleId);
+  const result = await detailOf(articleId);
   expect(result).toMatchObject({
     kind: "editable",
     articleId,
@@ -90,7 +88,7 @@ it("reads body and associations in one snapshot and retains unavailable IDs", as
 it("allows administrator detail reads through RLS without an owner filter", async () => {
   mocks.guard.mockResolvedValue({ ...access, role: "administrator" });
   http.respond(null);
-  expect(await getDraftDetail(articleId)).toEqual({ kind: "notFound" });
+  expect(await detailOf(articleId)).toEqual({ kind: "notFound" });
   expect(
     new URL(String(http.network.mock.calls[0][0])).searchParams.has(
       "owner_profile_id",
@@ -103,7 +101,7 @@ it("returns archived articles without exposing editable content", async () => {
     status: "archived",
     content: { secret: "legacy body" },
   });
-  expect(await getDraftDetail(articleId)).toEqual({
+  expect(await detailOf(articleId)).toEqual({
     kind: "readOnly",
     status: "archived",
   });
@@ -111,7 +109,7 @@ it("returns archived articles without exposing editable content", async () => {
 });
 it("shows an author their published article read-only", async () => {
   http.respond({ ...row, status: "published" });
-  expect(await getDraftDetail(articleId)).toMatchObject({
+  expect(await detailOf(articleId)).toMatchObject({
     kind: "viewOnly",
     status: "published",
     articleId,
@@ -121,7 +119,7 @@ it("shows an author their published article read-only", async () => {
 });
 it("shows an author their submitted draft read-only until an editor acts", async () => {
   http.respond({ ...row, review_requested_at: updatedAt });
-  expect(await getDraftDetail(articleId)).toMatchObject({
+  expect(await detailOf(articleId)).toMatchObject({
     kind: "viewOnly",
     status: "draft",
     review: { requestedAt: updatedAt },
@@ -134,7 +132,7 @@ it("preserves an unsupported published body without editable controls", async ()
     status: "published",
     content: { secret: "legacy body" },
   });
-  expect(await getDraftDetail(articleId)).toEqual({
+  expect(await detailOf(articleId)).toEqual({
     kind: "unsupportedContent",
     status: "published",
     articleId,
@@ -145,7 +143,7 @@ it("preserves an unsupported published body without editable controls", async ()
 });
 it("returns unsupported legacy body without exposing it", async () => {
   http.respond({ ...row, content: { secret: "legacy body" } });
-  expect(await getDraftDetail(articleId)).toEqual({
+  expect(await detailOf(articleId)).toEqual({
     kind: "unsupportedContent",
     status: "draft",
     articleId,
@@ -156,18 +154,14 @@ it("returns unsupported legacy body without exposing it", async () => {
 });
 it("reports RLS-hidden records as missing and masks database failures", async () => {
   http.respond(null);
-  expect(await getDraftDetail(articleId)).toEqual({ kind: "notFound" });
+  expect(await detailOf(articleId)).toEqual({ kind: "notFound" });
   http.respond({ message: "private SQL" }, 500);
-  await expect(getDraftDetail(articleId)).rejects.toThrow(
-    /^Unable to load draft\.$/,
-  );
+  await expect(detailOf(articleId)).rejects.toThrow(/^Unable to load draft\.$/);
 });
 it("validates detail IDs and preserves access redirects", async () => {
-  await expect(getDraftDetail("invalid")).rejects.toThrow(
-    "Invalid article ID.",
-  );
+  await expect(detailOf("invalid")).rejects.toThrow("Invalid article ID.");
   mocks.guard.mockRejectedValue(new Error("redirect:/sign-in"));
-  await expect(getDraftDetail(articleId)).rejects.toThrow("redirect:/sign-in");
+  await expect(detailOf(articleId)).rejects.toThrow("redirect:/sign-in");
   expect(http.network).not.toHaveBeenCalled();
 });
 it("guards the public options query and validates its optional section", async () => {
@@ -202,7 +196,7 @@ it("does not mark a selected tag after catalog row 1000 unavailable", async () =
       headers: { "Content-Type": "application/json" },
     });
   });
-  const result = await getDraftDetail(articleId);
+  const result = await detailOf(articleId);
   expect(result.kind).toBe("editable");
   if (result.kind === "editable") {
     expect(result.draft.tagIds).toEqual([articleId]);
@@ -271,7 +265,7 @@ it.each([
 it("carries a stored publication date into the editor input", async () => {
   http.respond({ ...row, publication_date: "2026-01-15" });
   for (let i = 0; i < 4; i++) http.respond([]);
-  const result = await getDraftDetail(articleId);
+  const result = await detailOf(articleId);
   expect(result).toMatchObject({
     kind: "editable",
     draft: { publicationDate: "2026-01-15" },

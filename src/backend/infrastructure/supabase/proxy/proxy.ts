@@ -1,9 +1,10 @@
+import { NO_STORE } from "@/backend/infrastructure/http/cache-control/cache-control";
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getServerEnv } from "@/backend/infrastructure/env/server/server";
-import type { Database } from "../../../../shared/database/database.types";
+import type { Database } from "@/shared/database/database.types";
 
 export async function refreshSession(
   request: NextRequest,
@@ -44,6 +45,6 @@ export async function refreshSession(
   );
   // Token validation/refresh only. Each protected page performs membership checks.
   await client.auth.getClaims();
-  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Cache-Control", NO_STORE);
   return response;
 }

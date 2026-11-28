@@ -2,7 +2,7 @@
 // The database is the authority; this mirrors its rules for early feedback.
 
 const EASTERN = "America/New_York";
-export const MIN_PUBLICATION_DATE = "2000-01-01";
+const MIN_PUBLICATION_DATE = "2000-01-01";
 
 /** Today's date in Eastern time as YYYY-MM-DD. */
 export function easternToday(now: Date = new Date()): string {

@@ -15,6 +15,7 @@ export function HomeHero({ article }: { article: PublicArticleCard }) {
   return (
     <article className={styles.hero}>
       <Link
+        prefetch={false}
         className={styles.story}
         href={`/articles/${encodeURIComponent(article.slug)}`}
         aria-label={article.title}

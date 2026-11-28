@@ -212,14 +212,22 @@ if (workdir)
       sql(
         `select setval('private.public_search_budget',${currentBase()},true);`,
       );
+      // Count what the browser asks of /search instead of sleeping and hoping.
+      const searchRequests: string[] = [];
+      page.on("request", (request) => {
+        if (new URL(request.url()).pathname === "/search")
+          searchRequests.push(request.url());
+      });
       await page.goto(`/search?q=${query}`);
       await expect(page.getByRole("main").getByRole("article")).toHaveCount(12);
       await page
         .getByRole("main")
         .getByRole("link", { name: "Older articles" })
         .scrollIntoViewIfNeeded();
-      // Give hydrated Link prefetch an opportunity to run before reading the counter.
-      await page.waitForTimeout(1200);
+      // Hydrated Link prefetch would show up as extra requests once the
+      // network goes quiet.
+      await page.waitForLoadState("networkidle");
+      expect(searchRequests).toHaveLength(1);
       expect(used()).toBe(1);
       sql(
         `select setval('private.public_search_budget',${currentBase() + 120},true);`,

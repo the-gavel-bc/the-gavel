@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkDraftInput,
   draftJsonbByteLength,
+  hasValidDraftImageText,
   isValidDraftDocument,
   isValidDraftLink,
   checkDraftStructure,
@@ -226,3 +227,35 @@ it.each(["\u202E", "\u001C"])(
     );
   },
 );
+
+describe("body image text and surrogates", () => {
+  it("rejects lone surrogates anywhere in image text", () => {
+    const lone = "ab\ud83d";
+    expect(hasValidDraftImageText("Photo", null)).toBe(true);
+    expect(hasValidDraftImageText(lone, null)).toBe(false);
+    expect(hasValidDraftImageText("Photo", lone)).toBe(false);
+    expect(hasValidDraftImageText("Photo", null, true, lone)).toBe(false);
+    expect(hasValidDraftImageText("Photo", null, true, null, lone)).toBe(false);
+    expect(hasValidDraftImageText("Photo 😀", null, true, "Credit 😀")).toBe(
+      true,
+    );
+  });
+  it("counts credit and name by code points and rejects edge spaces", () => {
+    expect(hasValidDraftImageText("a", null, true, "😀".repeat(240))).toBe(
+      true,
+    );
+    expect(hasValidDraftImageText("a", null, true, "😀".repeat(241))).toBe(
+      false,
+    );
+    expect(hasValidDraftImageText("a", null, true, null, "n".repeat(200))).toBe(
+      true,
+    );
+    expect(hasValidDraftImageText("a", null, true, null, "n".repeat(201))).toBe(
+      false,
+    );
+    for (const edge of [" Jane", "Jane ", "\u00a0Jane", "Jane\u3000"])
+      expect(hasValidDraftImageText("a", null, true, edge)).toBe(false);
+    expect(hasValidDraftImageText("a", null, true, "a\u0000b")).toBe(false);
+    expect(hasValidDraftImageText("a", null, true, 5)).toBe(false);
+  });
+});

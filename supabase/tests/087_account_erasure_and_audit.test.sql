@@ -28,8 +28,17 @@ select ok(not has_table_privilege('service_role','public.audit_events','UPDATE')
 select ok(not has_table_privilege('service_role','public.audit_events','DELETE'),'service role lacks delete grants');
 select ok(not has_table_privilege('service_role','public.audit_events','TRUNCATE'),'service role lacks truncate grants');
 
+-- The correction history is an accountability record: it outlives the account.
+grant select on erasure_article to authenticated;
+update public.memberships set role='administrator' where user_id=(select id from erasure_actor);
+set local role authenticated;
+select is(public.set_article_correction((select id from erasure_article),null,
+  '87000000-0000-0000-0000-000000000077','Corrected fixture text')->>'ok','true','the actor records a correction');
+reset role;
 select lives_ok($$delete from auth.users where id=(select id from erasure_actor)$$,
   'the synthetic Auth account erases in one transaction');
+select is((select actor_user_id from private.article_correction_history where request_id='87000000-0000-0000-0000-000000000077'),
+  (select id from erasure_actor),'correction history keeps the erased actor id unchanged');
 select is((select actor_user_id::text from public.audit_events where correlation_id='87000000-0000-0000-0000-000000000001'),
   null,'audit actor reference is nulled without losing the event');
 select ok(exists(select 1 from public.article_revisions r join erasure_article a on a.id=r.article_id

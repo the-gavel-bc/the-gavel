@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { curateTaxonomyAction } from "@/backend/taxonomy/taxonomy-curation/taxonomy-curation-action";
+import { curateTaxonomyAction } from "@/backend/taxonomy/taxonomy-curation/taxonomy-curation-actions";
 import type {
   CurationResult,
   TaxonomyCuration,

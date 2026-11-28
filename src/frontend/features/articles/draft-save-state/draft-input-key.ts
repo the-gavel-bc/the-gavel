@@ -1,4 +1,4 @@
-import type { DraftInput } from "../../../../shared/articles/draft-contract/draft-contract";
+import type { DraftInput } from "@/shared/articles/draft-contract/draft-contract";
 const canonicalJson = (value: unknown): string =>
   JSON.stringify(value, (_, item: unknown) =>
     item !== null && typeof item === "object" && !Array.isArray(item)

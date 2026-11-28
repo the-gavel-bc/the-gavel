@@ -1,5 +1,4 @@
 "use client";
-import { shrinkImage } from "@/frontend/features/media/shrink-image/shrink-image";
 import { useConfirm } from "@/frontend/components/ui/confirm-dialog/use-confirm";
 import {
   useCallback,
@@ -10,42 +9,42 @@ import {
 } from "react";
 import type { Editor } from "@tiptap/core";
 import { Button } from "@/frontend/components/ui/button/button";
-import { IconButton } from "@/frontend/components/ui/icon-button/icon-button";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CloseIcon,
-} from "@/frontend/components/ui/icons/icons";
 import {
   hasValidDraftImageText,
   type DraftFailure,
 } from "@/shared/articles/draft-contract/draft-contract";
-import { requestArticleImageUpload } from "@/backend/media/media-actions/media-actions";
-import { removeUnusedArticleImage } from "@/backend/media/media-removal/media-removal";
 import {
   insertDraftImage,
   moveSelectedImage,
   selectedDraftImage,
 } from "@/frontend/features/articles/draft-document/draft-image-node";
-import { uploadReservationMessage } from "../article-media/upload-reservation-message";
+import {
+  DraftBodyImageFields,
+  DraftBodyImageSettings,
+  type ImageFields,
+} from "./draft-body-image-settings";
+import { useBodyImageUpload } from "./use-body-image-upload";
 import styles from "./draft-body-image-control.module.css";
 
 /** The toolbar's image button opens this control's file picker. */
 export const BODY_IMAGE_FILE_ID = "body-image-file";
 
 type Selected = NonNullable<ReturnType<typeof selectedDraftImage>>;
-type Fields = { alt: string; caption: string; credit: string };
+type Fields = ImageFields;
 const EMPTY: Fields = { alt: "", caption: "", credit: "" };
 const TEXT_ERROR =
   "Enter alt text (up to 240 characters), and a caption (up to 500) and credit (up to 240) if you want them. Remove control characters.";
 
 // File names can carry characters the stored document refuses; keep a safe,
 // bounded label, or none, rather than block the upload.
-function safeName(name: string) {
-  const cleaned = name
-    .replace(/[\u0000-\u001f\u007f-\u009f؜‎‏‪-‮⁦-⁩]/g, "")
-    .trim()
+export function safeName(name: string) {
+  // Cut by code points, never inside a surrogate pair: the stored document
+  // refuses a lone surrogate and every later save would fail.
+  const cleaned = Array.from(
+    name.replace(/[\u0000-\u001f\u007f-\u009f؜‎‏‪-‮⁦-⁩]/g, "").trim(),
+  )
     .slice(0, 200)
+    .join("")
     .trim();
   return cleaned || null;
 }
@@ -66,21 +65,42 @@ export function DraftBodyImageControl({
   const fileInput = useRef<HTMLInputElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const { confirm, confirmDialog } = useConfirm();
-  const [file, setFile] = useState<File | null>(null);
-  const [requestId, setRequestId] = useState<string | null>(null);
-  const [assetId, setAssetId] = useState<string | null>(null);
-  const [cleanupId, setCleanupId] = useState<string | null>(null);
-  // Set while uploading a photo that replaces this image's photo.
-  const [replacing, setReplacing] = useState<Selected | null>(null);
+  // True only while the Replace button opens the picker. Any other opening
+  // (the toolbar's Insert image) clears a replace left over from a cancelled
+  // picker, which fires no change event.
+  const replaceClick = useRef(false);
   const [fields, setFields] = useState<Fields>(EMPTY);
-  const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<Selected | null>(null);
   const [dismissed, setDismissed] = useState(false);
-  const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
-  const locked = disabled || busy || !editor;
-  const pendingUpload = Boolean(file || requestId || assetId || cleanupId);
-  const inserting = pendingUpload && !replacing;
+  function clearFileInput() {
+    if (fileInput.current) fileInput.current.value = "";
+  }
+  const {
+    file,
+    setFile,
+    requestId,
+    assetId,
+    setAssetId,
+    cleanupId,
+    replacing,
+    setReplacing,
+    busy,
+    status,
+    setStatus,
+    error,
+    setError,
+    locked,
+    pendingUpload,
+    inserting,
+    upload,
+    discard,
+  } = useBodyImageUpload({
+    articleId,
+    disabled,
+    editorReady: Boolean(editor),
+    clearFileInput,
+    applyReplacement,
+  });
   const uploading = useRef(false);
   useEffect(() => {
     uploading.current = inserting;
@@ -152,6 +172,20 @@ export function DraftBodyImageControl({
     };
   }, [settingsOpen, place]);
 
+  // Escape closes the settings even while focus is still in the editor, where
+  // it stays when an image is selected.
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        setDismissed(true);
+        setError("");
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [settingsOpen, setError]);
+
   function closeSettings() {
     setDismissed(true);
     setError("");
@@ -175,23 +209,6 @@ export function DraftBodyImageControl({
       : null;
   }
 
-  async function cleanup(target: string) {
-    // Retain this ID before awaiting cleanup so failure or a lost response remains retryable.
-    setCleanupId(target);
-    const result = await removeUnusedArticleImage(target);
-    if (result.ok) {
-      setCleanupId(null);
-      setAssetId(null);
-      setRequestId(null);
-      setFile(null);
-      setReplacing(null);
-      if (fileInput.current) fileInput.current.value = "";
-      return true;
-    }
-    setError("Could not discard the upload. Retry cleanup.");
-    return false;
-  }
-
   // Swaps the photo of the image being replaced, keeping its text.
   function applyReplacement(target: Selected, uploaded: string, name: string) {
     if (!editor) return false;
@@ -209,100 +226,6 @@ export function DraftBodyImageControl({
       }),
     );
     return true;
-  }
-
-  async function upload(chosen: File | null = file) {
-    if (!chosen || locked || assetId || cleanupId) return;
-    setBusy(true);
-    setError("");
-    setStatus("Uploading image…");
-    // Reuse the reservation after an uncertain upload instead of allocating another asset.
-    const retryId = requestId ?? crypto.randomUUID();
-    setRequestId(retryId);
-    try {
-      const prepared = await shrinkImage(chosen);
-      if (!prepared.ok) {
-        // Nothing was reserved for this attempt; keep any earlier reservation.
-        setRequestId(requestId);
-        setError("This image is too large to upload. Try a smaller photo.");
-        return;
-      }
-      const reserved = await requestArticleImageUpload(articleId, retryId);
-      if (!reserved.ok) {
-        if (reserved.code !== "unavailable") setRequestId(null);
-        setError(uploadReservationMessage(reserved.code));
-        return;
-      }
-      const form = new FormData();
-      form.set("file", prepared.file);
-      const response = await fetch(
-        `/api/articles/${articleId}/media/${reserved.assetId}`,
-        { method: "POST", body: form },
-      );
-      const result: unknown = await response.json();
-      if (response.status === 429) {
-        setError(
-          "Too many upload attempts. Wait a minute, then retry the same file.",
-        );
-        return;
-      }
-      if (response.status >= 400 && response.status < 500) {
-        const removed = await cleanup(reserved.assetId);
-        setError(
-          removed
-            ? "Choose a valid JPEG, PNG or WebP image within the upload limits."
-            : "Upload rejected. Retry cleanup before choosing another file.",
-        );
-        return;
-      }
-      if (
-        !response.ok ||
-        !result ||
-        typeof result !== "object" ||
-        !("ok" in result) ||
-        result.ok !== true
-      ) {
-        setError("Image upload could not be confirmed. Retry the same file.");
-        return;
-      }
-      setRequestId(null);
-      if (replacing) {
-        const swapped = applyReplacement(
-          replacing,
-          reserved.assetId,
-          chosen.name,
-        );
-        setReplacing(null);
-        if (swapped) {
-          setFile(null);
-          if (fileInput.current) fileInput.current.value = "";
-          setStatus("Image replaced. Save the draft to keep it.");
-          return;
-        }
-        // The image moved or was removed meanwhile: offer the upload as new.
-        setStatus("The original image changed. Insert this upload instead.");
-      }
-      setAssetId(reserved.assetId);
-      if (!replacing) setStatus("Image ready to insert.");
-    } catch {
-      setError("Image upload could not be confirmed. Retry the same file.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function discard() {
-    const target = cleanupId ?? assetId;
-    if (!target || locked) return;
-    setBusy(true);
-    setError("");
-    try {
-      if (await cleanup(target)) setStatus("Upload discarded.");
-    } catch {
-      setError("Image cleanup could not be confirmed. Retry cleanup.");
-    } finally {
-      setBusy(false);
-    }
   }
 
   function insert() {
@@ -358,48 +281,7 @@ export function DraftBodyImageControl({
     );
   }
 
-  const textFields = (prefix: string) => (
-    <div className={styles.fields}>
-      <div className={styles.field}>
-        <label htmlFor={`${prefix}-alt`}>Alt text</label>
-        <input
-          id={`${prefix}-alt`}
-          value={fields.alt}
-          maxLength={240}
-          aria-describedby={`${prefix}-alt-hint`}
-          onChange={(event) =>
-            setFields((value) => ({ ...value, alt: event.target.value }))
-          }
-        />
-        <span id={`${prefix}-alt-hint`} className={styles.hint}>
-          Required. Describes the photo for screen readers.
-        </span>
-      </div>
-      <div className={styles.field}>
-        <label htmlFor={`${prefix}-caption`}>Caption (optional)</label>
-        <input
-          id={`${prefix}-caption`}
-          value={fields.caption}
-          maxLength={500}
-          onChange={(event) =>
-            setFields((value) => ({ ...value, caption: event.target.value }))
-          }
-        />
-      </div>
-      <div className={styles.field}>
-        <label htmlFor={`${prefix}-credit`}>Credit (optional)</label>
-        <input
-          id={`${prefix}-credit`}
-          value={fields.credit}
-          maxLength={240}
-          placeholder="Photographer or source"
-          onChange={(event) =>
-            setFields((value) => ({ ...value, credit: event.target.value }))
-          }
-        />
-      </div>
-    </div>
-  );
+  const altInvalid = Boolean(error) && !fields.alt.trim();
 
   return (
     <>
@@ -417,6 +299,9 @@ export function DraftBodyImageControl({
         disabled={
           disabled || locked || Boolean(assetId || cleanupId || requestId)
         }
+        onClick={() => {
+          if (!replaceClick.current) setReplacing(null);
+        }}
         onChange={(event) => {
           const chosen = event.target.files?.[0] ?? null;
           setFile(chosen);
@@ -434,7 +319,14 @@ export function DraftBodyImageControl({
         hidden={!inserting}
       >
         <p className={styles.title}>New image: {file?.name ?? "upload"}</p>
-        {inserting && textFields("body-image")}
+        {inserting && (
+          <DraftBodyImageFields
+            prefix="body-image"
+            fields={fields}
+            setFields={setFields}
+            altInvalid={altInvalid}
+          />
+        )}
         <div className={styles.actions}>
           {file && !assetId && !busy && !cleanupId && (
             <Button
@@ -489,73 +381,38 @@ export function DraftBodyImageControl({
       </fieldset>
       {/* Settings for the selected image, shown beside it. */}
       {settingsOpen && selected && (
-        <div
-          ref={popover}
-          role="dialog"
-          aria-label="Image settings"
-          className={styles.popover}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              closeSettings();
-            }
+        <DraftBodyImageSettings
+          panelRef={popover}
+          selected={selected}
+          fields={fields}
+          setFields={setFields}
+          altInvalid={altInvalid}
+          locked={locked}
+          replacing={Boolean(replacing)}
+          busy={busy}
+          error={error}
+          canMoveUp={selected.index > 0}
+          canMoveDown={selected.index < selected.siblings - 1}
+          onClose={closeSettings}
+          onSave={saveDetails}
+          onReplace={() => {
+            replaceClick.current = true;
+            setReplacing(selected);
+            fileInput.current?.click();
+            replaceClick.current = false;
           }}
-        >
-          <div className={styles.popoverHead}>
-            <p className={styles.title}>
-              {selected.attrs.name || "Image settings"}
-            </p>
-            <IconButton
-              variant="secondary"
-              label="Close image settings"
-              icon={<CloseIcon />}
-              onClick={closeSettings}
-            />
-          </div>
-          <fieldset disabled={locked} className={styles.plain}>
-            {textFields("selected-image")}
-            <div className={styles.actions}>
-              <Button type="button" onClick={saveDetails}>
-                Save image details
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => {
-                  setReplacing(selected);
-                  fileInput.current?.click();
-                }}
-              >
-                {replacing && busy ? "Replacing…" : "Replace image"}
-              </Button>
-              <IconButton
-                variant="secondary"
-                label="Move up"
-                icon={<ArrowUpIcon />}
-                disabled={selected.index === 0}
-                onClick={() => editor && moveSelectedImage(editor, -1)}
-              />
-              <IconButton
-                variant="secondary"
-                label="Move down"
-                icon={<ArrowDownIcon />}
-                disabled={selected.index >= selected.siblings - 1}
-                onClick={() => editor && moveSelectedImage(editor, 1)}
-              />
-              <Button
-                type="button"
-                variant="danger"
-                onClick={() => void remove()}
-              >
-                Remove image
-              </Button>
-            </div>
-            {error && <p role="alert">{error}</p>}
-          </fieldset>
-        </div>
+          onMove={(direction) => editor && moveSelectedImage(editor, direction)}
+          onRemove={() => void remove()}
+        />
       )}
       <p role="status" className={styles.status}>
         {status}
+      </p>
+      {/* Tells screen-reader users the settings opened: focus stays in the body. */}
+      <p role="status" className={styles.srOnly}>
+        {settingsOpen
+          ? "Image settings open. Press Tab to edit them, or Escape to close."
+          : ""}
       </p>
       {confirmDialog}
     </>

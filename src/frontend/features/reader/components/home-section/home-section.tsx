@@ -16,6 +16,7 @@ export function HomeSection({
       <div className={styles.heading}>
         <h2 id={headingId}>{section.name}</h2>
         <Link
+          prefetch={false}
           href={sectionHref(section)}
           aria-label={`View All ${section.name}`}
         >

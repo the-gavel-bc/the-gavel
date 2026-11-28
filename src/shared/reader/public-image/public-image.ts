@@ -1,6 +1,6 @@
 // Widths the public media route can resize to (`?w=`). Anything else is 404,
 // so callers cannot create arbitrary CDN cache entries.
-export const PUBLIC_IMAGE_WIDTHS = [480, 960, 1600] as const;
+const PUBLIC_IMAGE_WIDTHS = [480, 960, 1600] as const;
 export type PublicImageWidth = (typeof PUBLIC_IMAGE_WIDTHS)[number];
 
 export function parsePublicImageWidth(
@@ -9,6 +9,35 @@ export function parsePublicImageWidth(
   if (value === null) return null;
   const width = PUBLIC_IMAGE_WIDTHS.find((w) => String(w) === value);
   return width ?? "invalid";
+}
+
+/**
+ * The width requested by a public image URL's query string: null for none, a
+ * width for exactly one allowed `w`, and "invalid" for anything else (extra
+ * keys, repeated or unknown `w`).
+ */
+export function parsePublicImageQuery(
+  params: URLSearchParams,
+): PublicImageWidth | null | "invalid" {
+  const keys = [...params.keys()];
+  if (keys.length === 0) return null;
+  if (keys.length !== 1 || keys[0] !== "w") return "invalid";
+  return parsePublicImageWidth(params.get("w"));
+}
+
+/**
+ * True for an empty query or exactly one `v` cache-buster of digits only (the
+ * epoch-millisecond `?v=` every profile photo and About image URL carries), so
+ * other query strings cannot create CDN cache entries that each cost a read.
+ */
+export function isVersionOnlyQuery(params: URLSearchParams) {
+  const keys = [...params.keys()];
+  if (keys.length === 0) return true;
+  return (
+    keys.length === 1 &&
+    keys[0] === "v" &&
+    /^\d{1,16}$/u.test(params.get("v") ?? "")
+  );
 }
 
 /**

@@ -1,0 +1,41 @@
+# Raw report: devops-reviewer (2026-11-27/28, main a05d5f2)
+
+Condensed copy of the reviewer's final message (ID, severity, confidence, location, problem, fix); the full text is in the session transcript. The reviewer ran `pnpm audit` (prod and full, moderate level: no known vulnerabilities) and `pnpm outdated`. Dashboard facts (GitHub, Vercel, Supabase) are not visible from the repo and are labeled accordingly. The harness flagged the report for matching an instruction-shaped pattern ("settings-json"); no directive to act was found in it.
+
+OPS-001 | High | High | Probable. Foundation CI gates are not enforced on merges. Where: ci.yml:3-8, :17, :108 (pnpm test:e2e), :127/:130 (audit steps). `foundation` is not a required status check; pgTAP and browser steps were red 2026-11-24 until #174/#177 while merges were possible; the job also depends on Actions running (DEFERRED notes earlier billing-limit blocks). Fix: add `foundation` to required checks (owner action); note check names in docs/git-github.md. Verify: gh api .../branches/main/protection.
+
+OPS-002 | High | Medium | Probable. Production migrations are applied by hand while merges to main auto-deploy the app. Where: docs/deployment.md:7-8, :56, :126; STATUS.md:4 (says applied through 20261126020000; newest migration is 20261127010000). No workflow compares hosted history to repo head. Fix: gated manual `workflow_dispatch` job in a GitHub `production` environment running `supabase migration list --linked` then `db push --linked`; confirm 20261127010000 is applied; update STATUS.md. (Orchestrator note: the owner's migration 20261127010000 was applied on 2026-11-27 and verified; STATUS.md is stale.)
+
+OPS-003 | High | Medium | Needs runtime check. Backups and PITR are undecided while destructive crons and the import run on live data. Where: deployment.md:66, :128, :94; DEFERRED C-29; runbooks/README.md:15-20 (restore runbook unwritten). Fix: record the plan and PITR state; enable PITR or confirm daily backups; write and rehearse a restore against a scratch project (launch gate, deployment.md:100).
+
+OPS-004 | High | High | Probable. Profile photo and About image are never cached (private, no-store). Where: src/app/api/public/profiles/[slug]/photo/route.ts:4,:40; src/app/api/public/site/about-image/route.ts:34. Hex-encoded bytea per request (2x, up to 512 KiB / 1 MiB); the article media route is cached. DEFERRED C-14 does not mention these routes. Most likely path to exhausting free-tier quota. Fix: public, max-age=60, s-maxage=60 if the owner accepts a ~60 s takedown window; record the decision. Overlaps SEC-001, PERF-001, ARCH-001.
+
+OPS-005 | Medium | High | Confirmed. Query strings are part of the CDN cache key so random w or q values bypass the cache. Where: media route :22-25, :46; search suggestions route :16, :35. Fix: Vercel firewall rate limit, or cacheable response only for canonical query shapes; cap q length; route tests. Overlaps SEC-002, PERF-003.
+
+OPS-006 | High | Low | Needs runtime check. No staging; previews may use production database and service-role secrets. Where: deployment.md:3, :20, :23; vercel.json; service.ts:7. Cron and cleanup refuse non-production (cron-auth.ts:6, cleanup-actions.ts:18); upload/finalize paths are not protected from a preview. Fix: scope SUPABASE_SERVICE_ROLE_KEY and CRON_SECRET to Production only in Vercel, point Preview at a separate project, confirm Git Fork Protection, write the scope matrix in deployment.md.
+
+OPS-007 | Medium | High | Probable. No health endpoint, error tracker or alert path. Where: src/app/api (no health route); instrumentation.ts (env validation only); retired-media-cleanup.ts:203 (console.error); media-cleanup/route.ts:11. deployment.md:94 requires an alert outside the app. Fix: no-secret /api/health that pings the database, an external uptime monitor, cron heartbeat or log-drain alerts (new external service: owner approval).
+
+OPS-008 | Medium | High | Confirmed. CRON_SECRET and the service-role key are not validated at startup; docs claim a boundary the code does not keep. Where: infrastructure/env/server/server.ts:6-10 (three variables only); cron-auth.ts:8-9; service.ts:7; cleanup-actions.ts:12-24 (direct process.env reads); deployment.md:35. A missing or short secret returns 401 with no log. Fix: validate CRON_SECRET (>=32) in production at startup in getServerEnv; route service key and cron reads through the boundary; log one line on cron 401.
+
+OPS-009 | Medium | Medium | Needs runtime check. Function region may not match Supabase (us-west-2). Where: vercel.json (no regions); DEFERRED "Performance review decisions" (parallel fetch dropped on a shared-region claim). Fix: check the Vercel region; set "regions": ["pdx1"] if needed; re-measure.
+
+OPS-010 | Medium | High | Confirmed. No automated dependency or action updates; several majors behind. Where: .github/ (no dependabot.yml); package.json (tiptap pinned 3.32.0). `pnpm outdated`: @tiptap/* 3.35.1, react 19.3.1, eslint 10.15.0, typescript 7.0.2, supabase 3.4.0, jsdom 31, jest-dom 8. Audits pass; ADR 0004/0005 exceptions retired. Fix: Dependabot security updates plus dependabot.yml with weekly grouped npm and github-actions updates; majors reviewed separately.
+
+OPS-011 | Low | High | Confirmed. CI signal weaker than it looks. Where: playwright.config.ts:13 (retries 2 in CI); ci.yml:11-14 (cancel-in-progress also on main pushes, so a second push cancels the first run's gates). Fix: fail on flaky results; restrict cancel-in-progress to pull_request.
+
+OPS-012 | Low | High | Confirmed. Public repo hygiene: untracked screenshots, review drafts and scratch scripts are not ignored and break local lint. Where: .gitignore lacks screenshots/, docs/code-reviews/raw/, docs/reviews/reproductions/, .claude/settings.local.json; `git status` shows them. Fix: add to .gitignore; ignore or move the .cjs scratch files for ESLint.
+
+OPS-013 | Low | Medium | Needs runtime check. Secret scanning, push protection and Dependabot alerts not evidenced in the repo. Where: ci.yml:55-57 (gitleaks pinned by digest); .gitleaksignore (one entry). No secret-shaped literals found in tracked files. Fix: confirm in repo settings (owner action). (Orchestrator note: secret scanning and push protection were enabled by the owner on 2026-11-26.)
+
+OPS-014 | Low | Medium | Needs runtime check. `allowBuilds: sharp: false` is unexplained for a production image dependency. Where: pnpm-workspace.yaml:1-3; sharp used in image-intake.ts:4, about-image-processing.ts:4, profile-photo.ts:2. Likely fine (prebuilt @img binaries) but undocumented; a missing binary would return 503 only at runtime. Fix: document in ADR 0016 or remove the setting; e2e assertion that ?w= returns image/webp.
+
+OPS-015 | Low | Medium | Needs runtime check. Hosted Supabase auth settings are not enforced by the repo. Where: supabase/config.toml:177, :222, :160; deployment.md:43; DEFERRED "Hosted settings". Fix: record hosted auth settings (signup, Google hd, redirect allowlist) with the date checked.
+
+OPS-016 | Low | High | Confirmed. No runbooks for rollback, database restore or incident response. Where: runbooks/README.md:15-21; deployment.md:72-74. Fix: write the Vercel rollback runbook first and rehearse it on a preview.
+
+Decision challenge DC-1: profile photo and About image use private, no-store with no recorded decision; the C-14 ~60 s takedown window would allow public, max-age=60, s-maxage=60. Owner should decide and record once.
+Handoffs: security (media route query-key handling, OPS-005); docs (STATUS.md:4 versus hosted migration list); testing (playwright retries masking flakes).
+Examined with no findings: CI permissions and pins (contents: read, SHA pins, persist-credentials false, gitleaks pinned, no pull_request_target); audit exceptions retired; cron auth (production-only, timing-safe, 32-char minimum); public env boundary; no tracked secrets; migration-order check and db:types:check in CI; next.config headers and HSTS.
+Not examined: GitHub settings, Vercel dashboard (scopes, region, plan, fork protection, firewall), Supabase dashboard (plan, backups, PITR, auth), pnpm build and test suites, Playwright spec contents and CI history, scripts/demo-import beyond env reads.
+Top five: OPS-001, OPS-003, OPS-002, OPS-006, OPS-004.

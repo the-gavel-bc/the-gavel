@@ -1,9 +1,10 @@
+import { NO_STORE } from "@/backend/infrastructure/http/cache-control/cache-control";
 import { cookies } from "next/headers";
 import { getCurrentAccess } from "@/backend/auth/access/access";
 
 export const dynamic = "force-dynamic";
 const headers = {
-  "Cache-Control": "private, no-store",
+  "Cache-Control": NO_STORE,
   "X-Content-Type-Options": "nosniff",
 };
 const none = () => Response.json({ desk: null }, { headers });

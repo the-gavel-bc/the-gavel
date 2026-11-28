@@ -22,12 +22,19 @@
   position: absolute;
   transform: translateX(-50%);
   transition: opacity 120ms ease 300ms;
-  white-space: nowrap;
+  /* Long labels wrap instead of running past a card or the screen edge. */
+  max-width: 14rem;
+  text-align: center;
+  white-space: normal;
+  width: max-content;
   z-index: 20;
 }
 .iconButton:hover::after,
 .iconButton:focus-visible::after {
   opacity: 1;
+}
+.iconButton[data-tooltip-hidden]::after {
+  opacity: 0;
 }
 @media (hover: none) {
   .iconButton::after {

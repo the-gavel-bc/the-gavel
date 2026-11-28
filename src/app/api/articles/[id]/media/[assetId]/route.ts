@@ -1,3 +1,4 @@
+import { NO_STORE } from "@/backend/infrastructure/http/cache-control/cache-control";
 import { createHash } from "node:crypto";
 import { acquireImageProcessing } from "@/backend/media/image-intake/processing-gate";
 import { z } from "zod";
@@ -28,7 +29,7 @@ const admissionReceipt = z.union([
 function reply(status: number, body: Record<string, unknown>) {
   return Response.json(body, {
     status,
-    headers: { "Cache-Control": "private, no-store" },
+    headers: { "Cache-Control": NO_STORE },
   });
 }
 
@@ -93,7 +94,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "image/webp",
-        "Cache-Control": "private, no-store",
+        "Cache-Control": NO_STORE,
         "X-Content-Type-Options": "nosniff",
       },
     });
@@ -150,7 +151,7 @@ export async function POST(
         { ok: false, code: "unavailable" },
         {
           status: 503,
-          headers: { "Cache-Control": "private, no-store", "Retry-After": "1" },
+          headers: { "Cache-Control": NO_STORE, "Retry-After": "1" },
         },
       );
     try {
@@ -166,7 +167,7 @@ export async function POST(
           return Response.json(checked.data, {
             status: 429,
             headers: {
-              "Cache-Control": "private, no-store",
+              "Cache-Control": NO_STORE,
               "Retry-After": String(checked.data.retryAfter),
             },
           });

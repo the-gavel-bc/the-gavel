@@ -7,7 +7,7 @@ import { createServerSupabaseClient } from "@/backend/infrastructure/supabase/se
 import {
   isDatabaseTimestamp,
   isDraftUuid,
-} from "../../../shared/articles/draft-cursor/draft-cursor";
+} from "@/shared/articles/draft-cursor/draft-cursor";
 
 export const statusSchema = z.enum(["all", "draft", "published", "archived"]);
 export const searchSchema = z
@@ -159,20 +159,46 @@ export async function getAdminArticlesPage(
     throw new Error("Invalid admin article request.");
   const client = await adminReader();
   try {
-    let query = client
-      .from("articles")
-      .select(projection)
-      .order("updated_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(pageSize + 1);
-    if (status !== "all") query = query.eq("status", status);
-    if (search) query = query.regexIMatch("title", literalTitlePattern(search));
-    if (cursor)
-      query = query.or(
-        `updated_at.lt.${cursor.updatedAt},and(updated_at.eq.${cursor.updatedAt},id.lt.${cursor.id})`,
-      );
-    const { data, error } = await query;
-    if (error) throw error;
+    let data: unknown;
+    if (search) {
+      // Title search runs through a checked RPC backed by a trigram index.
+      const result = await client.rpc("search_admin_articles", {
+        p_search: search,
+        p_limit: pageSize + 1,
+        ...(status === "all" ? {} : { p_status: status }),
+        ...(cursor
+          ? { p_before_updated_at: cursor.updatedAt, p_before_id: cursor.id }
+          : {}),
+      });
+      if (result.error) throw result.error;
+      data = result.data.map((r) => ({
+        id: r.id,
+        title: r.title,
+        slug: r.slug,
+        status: r.status,
+        edit_version: r.edit_version,
+        updated_at: r.updated_at,
+        published_at: r.published_at,
+        archived_at: r.archived_at,
+        owner: { display_name: r.owner_name },
+        section: { name: r.section_name },
+      }));
+    } else {
+      let query = client
+        .from("articles")
+        .select(projection)
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(pageSize + 1);
+      if (status !== "all") query = query.eq("status", status);
+      if (cursor)
+        query = query.or(
+          `updated_at.lt.${cursor.updatedAt},and(updated_at.eq.${cursor.updatedAt},id.lt.${cursor.id})`,
+        );
+      const result = await query;
+      if (result.error) throw result.error;
+      data = result.data;
+    }
     const rows = z
       .array(rowSchema)
       .max(pageSize + 1)

@@ -39,7 +39,11 @@ export function ArticleHeader({
   return (
     <header className={styles.header}>
       {linkSection ? (
-        <Link className={styles.kicker} href={sectionHref(article.section)}>
+        <Link
+          prefetch={false}
+          className={styles.kicker}
+          href={sectionHref(article.section)}
+        >
           {article.section.name}
         </Link>
       ) : (
@@ -55,6 +59,7 @@ export function ArticleHeader({
               {index > 0 && ", "}
               {person.slug ? (
                 <Link
+                  prefetch={false}
                   className={styles.author}
                   href={`/authors/${person.slug}`}
                 >

@@ -7,7 +7,7 @@ vi.mock(
 );
 import { baseDraft } from "@/shared/articles/draft-contract/draft-test-cases";
 const read = vi.hoisted(() => vi.fn());
-vi.mock("@/backend/articles/draft-reload-action/draft-reload-action", () => ({
+vi.mock("@/backend/articles/draft-reload-action/draft-reload-actions", () => ({
   reviewDraftAction: read,
 }));
 import { DraftConflictPanel } from "./draft-conflict-panel";

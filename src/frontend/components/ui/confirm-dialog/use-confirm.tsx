@@ -30,6 +30,7 @@ export function useConfirm() {
   const [note, setNote] = useState("");
   const opener = useRef<HTMLElement | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const messageId = useId();
   const noteId = useId();
@@ -40,7 +41,12 @@ export function useConfirm() {
     resolver.current?.({ ok, note: text.trim() });
     resolver.current = null;
     setOptions(null);
-    opener.current?.focus();
+    // The control that asked may have been removed (e.g. a deleted row);
+    // fall back to the page's main region so focus never drops to nothing.
+    const target = opener.current?.isConnected
+      ? opener.current
+      : (document.getElementById("main-content") ?? document.body);
+    target.focus();
   }, []);
 
   const open = useCallback((next: ConfirmOptions) => {
@@ -73,6 +79,30 @@ export function useConfirm() {
       if (event.key === "Escape") {
         event.preventDefault();
         settle(false);
+        return;
+      }
+      // Keep Tab inside the dialog: it is modal, so the page behind must not
+      // take focus while it is open.
+      if (event.key === "Tab" && dialog.current) {
+        const stops = Array.from(
+          dialog.current.querySelectorAll<HTMLElement>(
+            "button:not(:disabled), textarea:not(:disabled), input:not(:disabled), [href]",
+          ),
+        );
+        if (!stops.length) return;
+        const first = stops[0];
+        const last = stops[stops.length - 1];
+        const active = document.activeElement;
+        if (!dialog.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        } else if (event.shiftKey && active === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && active === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     document.addEventListener("keydown", onKey);
@@ -92,6 +122,7 @@ export function useConfirm() {
       }}
     >
       <div
+        ref={dialog}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}

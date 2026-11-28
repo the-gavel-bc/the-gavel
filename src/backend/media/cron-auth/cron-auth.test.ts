@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { refuseCronRequest } from "./cron-auth";
 
 const original = { ...process.env };
@@ -42,5 +42,20 @@ describe("refuseCronRequest", () => {
     process.env.VERCEL_ENV = "production";
     process.env.CRON_SECRET = secret;
     expect(refuseCronRequest(request(`Bearer ${secret}`))).toBeNull();
+  });
+  it("logs which kind of refusal it was, never a secret", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      process.env.VERCEL_ENV = "production";
+      process.env.CRON_SECRET = "short";
+      refuseCronRequest(request("Bearer short"));
+      expect(log.mock.calls[0][0]).toContain("missing or shorter than 32");
+      process.env.CRON_SECRET = secret;
+      refuseCronRequest(request(`Bearer ${"t".repeat(32)}`));
+      expect(log.mock.calls[1][0]).toContain("did not carry the CRON_SECRET");
+      expect(JSON.stringify(log.mock.calls)).not.toContain(secret);
+    } finally {
+      log.mockRestore();
+    }
   });
 });

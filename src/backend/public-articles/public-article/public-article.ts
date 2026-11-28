@@ -47,6 +47,12 @@ const articleSchema = z.strictObject({
     slug: slug.nullable(),
     biography: text(5000).nullable(),
     photoUrl: z.string().nullable().optional(),
+    // Returned by the database so the page needs no second read for the photo.
+    photoUpdatedAt: z
+      .string()
+      .refine((value) => !Number.isNaN(Date.parse(value)))
+      .nullable()
+      .optional(),
   }),
   categories: z.array(taxonomy).max(32),
   tags: z.array(taxonomy).max(64),
@@ -98,8 +104,18 @@ export async function getPublicArticle(
     const result = resultSchema.safeParse(data);
     if (!result.success) return { kind: "unavailable" };
     if (result.data.kind === "ok") {
-      const photoUrl = await ownerPhotoUrl(result.data.article.owner.slug);
-      if (photoUrl) result.data.article.owner.photoUrl = photoUrl;
+      // The database already removes image names; this is a second layer.
+      stripImageNames(result.data.article.content);
+      const owner = result.data.article.owner;
+      const { photoUpdatedAt } = owner;
+      delete owner.photoUpdatedAt;
+      const photoUrl =
+        photoUpdatedAt === undefined
+          ? await ownerPhotoUrl(owner.slug)
+          : photoUpdatedAt && owner.slug
+            ? `/api/public/profiles/${owner.slug}/photo?v=${Date.parse(photoUpdatedAt)}`
+            : null;
+      if (photoUrl) owner.photoUrl = photoUrl;
     }
     return result.data;
   } catch {
@@ -107,7 +123,25 @@ export async function getPublicArticle(
   }
 }
 
-// The detail function does not return the photo; a missing one just means no picture.
+// The stored file name of an image is for the editor only; readers never see
+// it, so drop it from the content handed to the page.
+function stripImageNames(node: unknown): void {
+  if (typeof node !== "object" || node === null) return;
+  const record = node as { type?: unknown; attrs?: unknown; content?: unknown };
+  if (
+    record.type === "image" &&
+    typeof record.attrs === "object" &&
+    record.attrs !== null
+  )
+    delete (record.attrs as Record<string, unknown>).name;
+  if (Array.isArray(record.content)) record.content.forEach(stripImageNames);
+  else if (record.type === "doc" || "document" in record) {
+    // The content root wraps the document node.
+    stripImageNames((record as { document?: unknown }).document);
+  }
+}
+
+// Fallback for a database that predates photoUpdatedAt; a missing photo just means no picture.
 async function ownerPhotoUrl(ownerSlug: string | null) {
   if (!ownerSlug) return null;
   try {

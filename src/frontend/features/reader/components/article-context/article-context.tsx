@@ -27,6 +27,7 @@ export function ArticleContext({
                   <li key={category.id}>
                     {linkTopics ? (
                       <Link
+                        prefetch={false}
                         className={styles.topicChip}
                         href={`/sections/${article.section.slug}/categories/${category.slug}`}
                       >
@@ -48,6 +49,7 @@ export function ArticleContext({
                   <li key={tag.id}>
                     {linkTopics ? (
                       <Link
+                        prefetch={false}
                         className={styles.topicChip}
                         href={`/tags/${tag.slug}`}
                       >
@@ -79,6 +81,7 @@ export function ArticleContext({
             <h2>About {article.owner.displayName}</h2>
             <p>{article.owner.biography}</p>
             <Link
+              prefetch={false}
               className={styles.more}
               href={`/authors/${article.owner.slug}`}
             >

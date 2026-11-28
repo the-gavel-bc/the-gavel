@@ -1223,6 +1223,27 @@ export type Database = {
         };
         Returns: Json;
       };
+      search_admin_articles: {
+        Args: {
+          p_before_id?: string;
+          p_before_updated_at?: string;
+          p_limit?: number;
+          p_search: string;
+          p_status?: string;
+        };
+        Returns: {
+          archived_at: string;
+          edit_version: number;
+          id: string;
+          owner_name: string;
+          published_at: string;
+          section_name: string;
+          slug: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       search_contributors: { Args: { p_query: string }; Returns: Json };
       search_public_articles: {
         Args: { p_cursor?: Json; p_limit?: number; p_query: string };

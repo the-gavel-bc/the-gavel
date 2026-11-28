@@ -130,6 +130,19 @@ export function hasUnsafeEditorialText(value: string): boolean {
   return UNSAFE_SCALAR.test(value);
 }
 
+// A lone surrogate cannot be stored in jsonb, so reject it before the save.
+function isWellFormed(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const unit = value.charCodeAt(i);
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      i++;
+    } else if (unit >= 0xdc00 && unit <= 0xdfff) return false;
+  }
+  return true;
+}
+
 function scalar(
   value: unknown,
   max: number,
@@ -142,6 +155,7 @@ function scalar(
       Array.from(value).length >= 1 &&
       Array.from(value).length <= max &&
       !EDGE_SPACE.test(value) &&
+      isWellFormed(value) &&
       (!rejectUnsafeText || !hasUnsafeEditorialText(value)))
   );
 }

@@ -4,7 +4,7 @@ import {
   isValidDraftDocument,
   checkDraftStructure,
   type DraftInput,
-} from "../../../shared/articles/draft-contract/draft-contract";
+} from "@/shared/articles/draft-contract/draft-contract";
 import {
   loadDraftOptions,
   type DraftOptions,
@@ -17,7 +17,7 @@ import {
 import {
   articleCapabilities,
   type ArticleCapabilities,
-} from "../../../shared/articles/article-permissions/article-permissions";
+} from "@/shared/articles/article-permissions/article-permissions";
 import { connection } from "next/server";
 import { z } from "zod";
 import { requireActiveMembership } from "@/backend/auth/access/access";
@@ -27,7 +27,7 @@ import {
   encodeDraftCursor,
   isDatabaseTimestamp,
   isDraftUuid,
-} from "../../../shared/articles/draft-cursor/draft-cursor";
+} from "@/shared/articles/draft-cursor/draft-cursor";
 
 export type ArticleSummary = {
   id: string;
@@ -148,8 +148,12 @@ export async function getMyArticlesPage(input: {
           ? encodeDraftCursor(last)
           : null,
     };
-  } catch {
-    throw new Error("Unable to load articles.");
+  } catch (error) {
+    // The caller sees one safe message; the cause stays for diagnosis.
+    console.error("Article list could not be loaded.", {
+      reason: reasonOf(error),
+    });
+    throw new Error("Unable to load articles.", { cause: error });
   }
 }
 
@@ -209,11 +213,9 @@ export type DraftEditorData = {
   options: DraftOptions | null;
 };
 
-// Compatibility reader retains its existing public result shape.
-export async function getDraftDetail(
-  articleId: string,
-): Promise<DraftDetailResult> {
-  return (await getDraftEditorData(articleId)).detail;
+// A short, content-free reason for server logs; never the stored draft.
+function reasonOf(error: unknown) {
+  return error instanceof Error ? error.message : "unknown";
 }
 
 export async function getDraftEditorData(
@@ -334,7 +336,11 @@ export async function getDraftEditorData(
       },
     };
     return { detail, options };
-  } catch {
-    throw new Error("Unable to load draft.");
+  } catch (error) {
+    console.error("Draft could not be loaded.", {
+      articleId,
+      reason: reasonOf(error),
+    });
+    throw new Error("Unable to load draft.", { cause: error });
   }
 }

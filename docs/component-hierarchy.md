@@ -241,3 +241,12 @@ Reader navigation, footer, story cards/heroes/headers, home section links and ar
 ## Editorial article preview
 
 The draft save bar shows **Preview article** to editors and administrators who can edit a saved draft. The action pauses while there are unsaved edits or an in-flight save, lifecycle operation, or media change. The preview uses the shared reader article frame, with a small draft notice and a **Back to editor** link. The public route supplies related stories and public media addresses. The preview supplies private media addresses and handles absent saved content.
+
+## Review-pass structure additions (2026-11-28)
+
+- `src/frontend/features/articles/components/article-media/post-reserved-upload.ts`: sends a file to its reserved asset and maps the result to a user message; the caller supplies the cleanup of a dead reservation.
+- `src/frontend/features/articles/components/draft-editor/use-body-image-upload.ts` and `draft-body-image-settings.tsx`: the upload state and the settings panel split out of `DraftBodyImageControl`. `ArticleMedia` is not split.
+- `src/shared/pagination/cursor-envelope`: shared base64url JSON cursor decoder used by the keyset cursors; each caller checks its own fields.
+- `src/backend/public-media/serve-stored-image.ts`: shared GET/HEAD handler for the profile photo and About image routes (query rule, size cap, headers).
+- `src/backend/infrastructure/http/cache-control`: `NO_STORE` and `PUBLIC_IMAGE_CACHE` constants shared by route handlers.
+- `src/app/(dashboard)/dashboard/error.tsx` and `src/frontend/components/dashboard/draft-navigation-guard`: see the design-system section "Dashboard behaviour additions (2026-11-28)".
