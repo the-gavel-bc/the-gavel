@@ -62,7 +62,7 @@
     "jsdom": "^31.0.1",
     "playwright": "^1.65.1",
     "prettier": "^3.10.1",
-    "supabase": "^2.122.1",
+    "supabase": "^3.4.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
