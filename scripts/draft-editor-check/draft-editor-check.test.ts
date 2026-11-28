@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { dbContainer } from "../../e2e/support/db-container/db-container";
 import { Editor } from "@tiptap/core";
 import { expect, it } from "vitest";
 import { createDraftExtensions } from "../../src/frontend/features/articles/draft-document/draft-extensions";
@@ -78,7 +79,7 @@ const query = spawnSync(
   [
     "exec",
     "-i",
-    "supabase_db_the-gavel",
+    dbContainer(),
     "psql",
     "-U",
     "postgres",

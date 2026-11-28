@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { dbContainer } from "../../e2e/support/db-container/db-container";
 import { describe, expect, it } from "vitest";
 import {
   checkDraftInput,
@@ -32,7 +33,7 @@ const result = spawnSync(
   [
     "exec",
     "-i",
-    "supabase_db_the-gavel",
+    dbContainer(),
     "psql",
     "-U",
     "postgres",
