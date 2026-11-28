@@ -93,13 +93,15 @@ test("injected inline event handlers do not run", async ({ page }) => {
     holder.innerHTML = '<img src="data:," onload="window.__injected = true">';
     document.body.append(holder);
   });
-  await page.waitForTimeout(300);
+  // Wait for the CSP to report the blocked handler instead of sleeping.
+  await expect
+    .poll(async () => (await violations()).join("\n"))
+    .toMatch(/script-src/);
   expect(
     await page.evaluate(
       () => (window as unknown as { __injected?: boolean }).__injected === true,
     ),
   ).toBe(false);
-  expect((await violations()).join("\n")).toMatch(/script-src/);
 });
 
 test("sign-in without JavaScript can still redirect to Supabase", async ({
