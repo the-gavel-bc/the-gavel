@@ -1,7 +1,7 @@
 import "server-only";
 
 // A client that stops sending must not hold a processing slot indefinitely.
-export const BODY_DEADLINE_MS = 15_000;
+const BODY_DEADLINE_MS = 15_000;
 
 export async function readMediaFile(
   request: Request,
