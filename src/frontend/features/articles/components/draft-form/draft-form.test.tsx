@@ -30,7 +30,7 @@ vi.mock("@/backend/articles/draft-actions/draft-actions", () => ({
   saveDraftAction: mocks.save,
   savePublishedArticleAction: mocks.save,
 }));
-vi.mock("@/backend/taxonomy/ensure-tag/ensure-tag-action", () => ({
+vi.mock("@/backend/taxonomy/ensure-tag/ensure-tag-actions", () => ({
   ensureTagAction: mocks.ensureTag,
 }));
 vi.mock(
@@ -43,7 +43,7 @@ vi.mock(
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
 }));
-vi.mock("@/backend/articles/draft-reload-action/draft-reload-action", () => ({
+vi.mock("@/backend/articles/draft-reload-action/draft-reload-actions", () => ({
   reviewDraftAction: mocks.review,
 }));
 vi.mock("../article-media/article-media", () => ({

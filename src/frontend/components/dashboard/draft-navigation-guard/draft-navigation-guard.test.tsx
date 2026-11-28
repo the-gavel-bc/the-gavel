@@ -6,7 +6,7 @@ import {
   useDraftNavigationGuard,
   useDraftLeaveCheck,
 } from "./draft-navigation-guard";
-import { DashboardSignOutForm } from "../../../features/auth/components/dashboard-sign-out-form/dashboard-sign-out-form";
+import { DashboardSignOutForm } from "@/frontend/features/auth/components/dashboard-sign-out-form/dashboard-sign-out-form";
 function Editor({ dirty }: { dirty: boolean }) {
   useDraftNavigationGuard(dirty);
   const { confirmLeave } = useDraftLeaveCheck();

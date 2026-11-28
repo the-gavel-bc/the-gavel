@@ -8,7 +8,7 @@ import {
   parseTaxonomyCuration,
   type CurationResult,
   type TaxonomyCuration,
-} from "../../../shared/taxonomy/taxonomy-curation/taxonomy-curation";
+} from "@/shared/taxonomy/taxonomy-curation/taxonomy-curation";
 
 // Create sections and categories; rename, merge and delete tags.
 export async function curateTaxonomyAction(

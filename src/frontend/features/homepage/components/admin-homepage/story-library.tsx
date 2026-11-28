@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import {
   listHomepageStoriesAction,
   type LibraryPage,
-} from "@/backend/homepage/homepage-curation/homepage-stories-action";
+} from "@/backend/homepage/homepage-curation/homepage-stories-actions";
 import { dragProps, StoryImage, type DragHandlers } from "./story-card";
 import type { Group, Story } from "./homepage-arrangement";
 import styles from "./homepage-editor.module.css";

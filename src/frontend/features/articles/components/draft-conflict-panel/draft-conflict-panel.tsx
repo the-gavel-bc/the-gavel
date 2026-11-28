@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   reviewDraftAction,
   type DraftReviewResult,
-} from "@/backend/articles/draft-reload-action/draft-reload-action";
+} from "@/backend/articles/draft-reload-action/draft-reload-actions";
 import type { DraftDetailResult } from "@/backend/articles/draft-queries/draft-queries";
 import type { DraftInput } from "@/shared/articles/draft-contract/draft-contract";
 import type { DraftOptions } from "@/backend/articles/draft-options/draft-options";

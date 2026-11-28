@@ -12,7 +12,7 @@ vi.mock(
   () => ({ getHomepageLibraryPage: mocks.page }),
 );
 vi.mock("./homepage-images", () => ({ getHomepageImageUrls: mocks.images }));
-import { listHomepageStoriesAction } from "./homepage-stories-action";
+import { listHomepageStoriesAction } from "./homepage-stories-actions";
 
 const a = "83000000-0000-0000-0000-000000000001";
 beforeEach(() => {

@@ -10,7 +10,7 @@ vi.mock("@/backend/auth/access/access", () => ({
 vi.mock("@/backend/infrastructure/supabase/server/server", () => ({
   createServerSupabaseClient: mocks.client,
 }));
-import { getDraftCategoriesAction } from "./draft-category-action";
+import { getDraftCategoriesAction } from "./draft-category-actions";
 let http: ReturnType<typeof queryTestClient>;
 beforeEach(() => {
   vi.resetAllMocks();

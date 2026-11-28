@@ -3,7 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getServerEnv } from "@/backend/infrastructure/env/server/server";
-import type { Database } from "../../../../shared/database/database.types";
+import type { Database } from "@/shared/database/database.types";
 
 export async function createServerSupabaseClient() {
   const env = getServerEnv();

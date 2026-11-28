@@ -10,7 +10,7 @@ vi.mock("@/backend/taxonomy/taxonomy-command/taxonomy-actions", () => ({
   updateTaxonomyAction: mocks.action,
 }));
 vi.mock(
-  "@/backend/taxonomy/taxonomy-curation/taxonomy-curation-action",
+  "@/backend/taxonomy/taxonomy-curation/taxonomy-curation-actions",
   () => ({
     curateTaxonomyAction: mocks.curate,
   }),

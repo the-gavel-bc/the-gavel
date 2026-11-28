@@ -10,7 +10,7 @@ import {
   parseArticleLifecycleResult,
   type ArticleLifecycleCommand,
   type ArticleLifecycleResult,
-} from "../../../shared/articles/article-lifecycle/article-lifecycle";
+} from "@/shared/articles/article-lifecycle/article-lifecycle";
 
 async function transition(
   command: ArticleLifecycleCommand,

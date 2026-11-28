@@ -9,7 +9,7 @@ vi.mock("../public-archive/public-archive", () => ({
 vi.mock("../article-list/article-list", () => ({
   listPublicArticles: mocks.list,
 }));
-import { loadMoreArchiveArticles } from "./archive-more-action";
+import { loadMoreArchiveArticles } from "./archive-more-actions";
 
 const ok = (href: string) => ({
   kind: "ok",

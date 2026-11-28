@@ -1,7 +1,7 @@
 "use server";
 import { getCurrentAccess } from "@/backend/auth/access/access";
 import { createServerSupabaseClient } from "@/backend/infrastructure/supabase/server/server";
-import { isDraftUuid } from "../../../shared/articles/draft-contract/draft-contract";
+import { isDraftUuid } from "@/shared/articles/draft-contract/draft-contract";
 import {
   loadDraftCategories,
   type DraftOptions,

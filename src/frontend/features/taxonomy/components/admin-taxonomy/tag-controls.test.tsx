@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ action: vi.fn(), refresh: vi.fn() }));
 vi.mock(
-  "@/backend/taxonomy/taxonomy-curation/taxonomy-curation-action",
+  "@/backend/taxonomy/taxonomy-curation/taxonomy-curation-actions",
   () => ({
     curateTaxonomyAction: mocks.action,
   }),
