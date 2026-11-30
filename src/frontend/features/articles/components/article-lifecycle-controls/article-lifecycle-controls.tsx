@@ -23,7 +23,10 @@ const failureMessage = {
     "This draft is not ready to publish. Add a supported body, active selections, and finalized images with required details, then retry.",
   unsupported_content: "This article body format cannot be published.",
   forbidden: "Your access no longer allows this change.",
-  not_found: "This article is no longer available.",
+  // Also returned when the article's new state no longer allows this member's
+  // action, such as publishing it again from a second tab.
+  not_found:
+    "This article changed, or you can no longer make this change. Reload to check it.",
   conflict:
     "This article changed elsewhere. Reload to review its latest version.",
   slug_conflict: "This article address is unavailable.",

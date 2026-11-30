@@ -127,3 +127,17 @@ it("keeps archive actions disabled after a successful permanent deletion", async
   ).toBeDisabled();
   expect(mocks.remove).toHaveBeenCalledTimes(1);
 });
+
+it("does not claim the article is gone when an action is refused as not found", async () => {
+  mocks.archive.mockResolvedValue({ ok: false, code: "not_found" });
+  render(
+    <ArticleRowActions article={{ ...base, status: "published" }} admin />,
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Archive article: Budget vote" }),
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Archive" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This article changed, or you can no longer make this change.",
+  );
+});

@@ -367,3 +367,23 @@ it.each(["conflict", "unavailable"])(
     expect(window.confirm).toHaveBeenCalledTimes(2);
   },
 );
+
+it("does not claim the article is gone when the action is refused as not found", async () => {
+  mocks.publish.mockResolvedValue({ ok: false, code: "not_found" });
+  render(
+    <ArticleLifecycleControls
+      articleId={articleId}
+      version={1}
+      status="draft"
+      disabled={false}
+    />,
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Publish article" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This article changed, or you can no longer make this change.",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Reload article" }));
+  expect(mocks.refresh).toHaveBeenCalledOnce();
+});

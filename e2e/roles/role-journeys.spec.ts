@@ -151,6 +151,13 @@ test("editor: reviews, returns, publishes and corrects own publications only", a
 
   // Publish the other submission.
   await page.goto(`/dashboard/articles/${fixture.id(fixture.articles.draft)}`);
+  const staleTab = await context.newPage();
+  await staleTab.goto(
+    `/dashboard/articles/${fixture.id(fixture.articles.draft)}`,
+  );
+  await expect(
+    staleTab.getByRole("button", { name: "Publish article" }),
+  ).toBeEnabled();
   await page.getByRole("button", { name: "Publish article" }).click();
   await confirm(page, "Publish");
   await expect
@@ -159,6 +166,21 @@ test("editor: reviews, returns, publishes and corrects own publications only", a
   expect(fixture.article(fixture.articles.draft)?.published_by_profile_id).toBe(
     `00000000-0000-0000-0000-${String(fixture.users.editor).padStart(12, "0")}`,
   );
+
+  // A second tab still offering Publish is refused without claiming the
+  // article is gone, and reloading shows its real state.
+  const version = fixture.article(fixture.articles.draft)?.edit_version;
+  await staleTab.getByRole("button", { name: "Publish article" }).click();
+  await confirm(staleTab, "Publish");
+  await expect(
+    staleTab.getByText(/This article changed, or you can no longer/),
+  ).toBeVisible();
+  expect(fixture.article(fixture.articles.draft)?.edit_version).toBe(version);
+  await staleTab.getByRole("button", { name: "Reload article" }).click();
+  await expect(
+    staleTab.getByRole("button", { name: "Archive article" }),
+  ).toBeVisible();
+  await staleTab.close();
 
   // Their own publication: archive and correction are offered, editing is not.
   await page.goto(`/dashboard/articles/${fixture.id(fixture.articles.draft)}`);
