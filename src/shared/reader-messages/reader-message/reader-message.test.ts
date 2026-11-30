@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   parseReaderMessageDeletionResult,
   parseReaderMessageStateResult,
+  readerMessageDeletesAt,
   readerMessageDeletionCommandSchema,
   readerMessageStateCommandSchema,
 } from "./reader-message";
@@ -42,4 +43,15 @@ it("treats an unexpected or mismatched reply as unknown", () => {
   expect(
     parseReaderMessageDeletionResult({ ok: true, email: "a@example.com" }),
   ).toEqual(unavailable);
+});
+
+it("counts 365 days from arrival, or 90 from closing, across clock changes", () => {
+  const at = (created: string, closed: string | null) =>
+    readerMessageDeletesAt(created, closed).toISOString();
+  const created = "2026-10-15T03:30:00+00:00";
+  expect(at(created, null)).toBe("2027-10-15T03:30:00.000Z");
+  // Closing decides the date, even when a year has passed since arrival.
+  expect(at("2025-01-01T00:00:00+00:00", "2026-10-20T03:30:00+00:00")).toBe(
+    "2027-01-18T03:30:00.000Z",
+  );
 });

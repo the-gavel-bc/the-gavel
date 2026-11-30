@@ -106,7 +106,8 @@ export function roleFixture(
       `);
     },
     readerEmail,
-    /** Two open reader messages; the first holds text that must stay inert. */
+    /** Two open reader messages (the first holds text that must stay inert) and
+     * one that arrived over a year ago and was closed yesterday. */
     seedMessages() {
       sql(`insert into private.reader_messages(id,request_id,kind,sender_name,sender_email,subject,body)
         values
@@ -114,7 +115,10 @@ export function roleFixture(
             'Inbox ${project} unsafe','First line.' || chr(10) || '<img src=x onerror="window.inboxRan=true">' || chr(10)
               || 'https://evil.test ' || repeat('Longword',120)),
           ('${id(2)}',gen_random_uuid(),'question','Reader ${project}','${readerEmail}',
-            'Inbox ${project} plain','A simple question.');`);
+            'Inbox ${project} plain','A simple question.');
+        insert into private.reader_messages(id,request_id,kind,sender_name,sender_email,subject,body,created_at,closed_at)
+        values ('${id(3)}',gen_random_uuid(),'question','Reader ${project}','${readerEmail}',
+          'Inbox ${project} old','An old question.',now()-interval '400 days',now()-interval '1 day');`);
     },
     message(n: number) {
       const row = sql(`select row_to_json(r) from (select edit_version,closed_at

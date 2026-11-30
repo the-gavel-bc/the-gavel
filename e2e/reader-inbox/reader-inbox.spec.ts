@@ -123,6 +123,35 @@ test("an editor reads inert text, closes, reopens and is told of a conflict", as
   await expect(stale).toHaveURL(/\/dashboard\/inbox\?state=closed$/);
 });
 
+test("an editor is warned before reopening a message past its first year", async ({
+  context,
+  page,
+}) => {
+  await setLocalSession(context, fixture.users.editor);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/dashboard/inbox/${fixture.id(3)}`);
+  await expect(page.getByText(/^On or soon after/)).toBeVisible();
+  const reopen = page.getByRole("button", { name: "Reopen message" });
+  await reopen.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("next daily cleanup");
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(reopen).toBeFocused();
+  expect(fixture.message(3)?.closed_at).not.toBeNull();
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("button", { name: "Reopen message" }).click();
+  await expect(page.getByText("Message reopened.")).toBeVisible();
+  expect(fixture.message(3)).toEqual({ edit_version: 2, closed_at: null });
+});
+
 test("an administrator deletes a message for good, and its link is a 404", async ({
   context,
   page,

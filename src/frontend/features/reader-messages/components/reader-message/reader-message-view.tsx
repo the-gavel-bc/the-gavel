@@ -1,12 +1,20 @@
 import type { ReaderMessage } from "@/backend/reader-messages/reader-inbox/reader-inbox";
 import { contactMailto } from "@/shared/reader/contact-link/contact-link";
-import { readerMessageKindLabels } from "@/shared/reader-messages/reader-message/reader-message";
+import {
+  readerMessageDeletesAt,
+  readerMessageKindLabels,
+} from "@/shared/reader-messages/reader-message/reader-message";
 import { ReaderMessageControls } from "./reader-message-controls";
 import styles from "./reader-message.module.css";
 
 const date = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: "America/New_York",
+});
+
+const day = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
   timeZone: "America/New_York",
 });
 
@@ -19,6 +27,8 @@ export function ReaderMessageView({
   message: ReaderMessage;
   canDelete: boolean;
 }) {
+  const deletesAt = readerMessageDeletesAt(message.createdAt, message.closedAt);
+  const reopenedDeletesAt = readerMessageDeletesAt(message.createdAt, null);
   return (
     <article className={styles.message} aria-labelledby="message-subject">
       <h1 id="message-subject" dir="auto">
@@ -65,6 +75,15 @@ export function ReaderMessageView({
               </dd>
             </div>
           )}
+          <div>
+            <dt>Deleted automatically</dt>
+            <dd>
+              On or soon after{" "}
+              <time dateTime={deletesAt.toISOString()}>
+                {day.format(deletesAt)}
+              </time>
+            </dd>
+          </div>
         </dl>
         <h2>Message</h2>
         <p className={styles.body} dir="auto">
@@ -77,6 +96,14 @@ export function ReaderMessageView({
         closed={message.closedAt !== null}
         canDelete={canDelete}
         subject={message.subject}
+        soonerIfReopened={
+          message.closedAt && reopenedDeletesAt < deletesAt
+            ? {
+                at: reopenedDeletesAt.getTime(),
+                label: day.format(reopenedDeletesAt),
+              }
+            : null
+        }
         replyHref={`${contactMailto(message.senderEmail)}?subject=${encodeURIComponent(`Re: ${message.subject}`)}`}
       />
     </article>
