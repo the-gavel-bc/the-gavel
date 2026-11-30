@@ -305,7 +305,7 @@ Valid archive continuations are noindex/follow without canonical/social cards. I
 
 `GET /api/health` (and HEAD) returns 200 `ok` when the anonymous reader client can read the `sections` table and 503 `unavailable` otherwise, with `Cache-Control: public, s-maxage=10` on 200 (a burst of probes costs one read) and `private, no-store` on 503, with no data, no component names and no secret. It exists for an external uptime monitor and is disallowed in `robots.txt` with the rest of `/api/`.
 
-`GET /sitemap.xml` renders on every request with `no-store`. Archive URLs come only from the listed articles, so every listed section, category, tag and author has a listed article in the same response. It lists `/`, plus `/about` and `/letters/how-to-submit` only when their primary copy is set, the letters section as `/letters`, and articles with `<lastmod>` from `published_at`. If site navigation is unavailable, About and How to Submit are omitted. Letters keeps its canonical path. URLs use validated `SITE_URL`. A spent budget returns 503 with `Retry-After`; read failures or more than 50,000 URLs return a generic 503 instead of a partial sitemap. `GET /robots.txt` renders per request; it allows `/` and `/api/public/`, disallows `/dashboard`, `/auth/`, `/sign-in`, `/access-pending`, `/search` and `/api/`, and names the sitemap. See the [Task 21 plan](superpowers/plans/2026-11-11-public-sitemap-robots.md).
+`GET /sitemap.xml` renders on every request with `no-store`. Archive URLs come only from the listed articles, so every listed section, category, tag and author has a listed article in the same response. It lists `/` and `/letters/how-to-submit`, plus `/about` only when its copy is set, the letters section as `/letters`, and articles with `<lastmod>` from `published_at`. If site navigation is unavailable, About is omitted. Letters keeps its canonical path. URLs use validated `SITE_URL`. A spent budget returns 503 with `Retry-After`; read failures or more than 50,000 URLs return a generic 503 instead of a partial sitemap. `GET /robots.txt` renders per request; it allows `/` and `/api/public/`, disallows `/dashboard`, `/auth/`, `/sign-in`, `/access-pending`, `/search` and `/api/`, and names the sitemap. See the [Task 21 plan](superpowers/plans/2026-11-11-public-sitemap-robots.md).
 
 ## Combined private editor read
 
@@ -371,9 +371,19 @@ The service-only `sweep_orphan_guest_credits` RPC deletes up to 100 qualifying 3
 
 ## Reader messages
 
-The staff inbox and daily cleanup use the functions below. Submitting from the site is planned ([plan](superpowers/plans/2026-11-30-reader-inbox.md), [ADR 0017](decisions/0017-reader-message-submission.md)).
+The form, staff inbox and daily cleanup use the functions below ([plan](superpowers/plans/2026-11-30-reader-inbox.md), [ADR 0017](decisions/0017-reader-message-submission.md)).
 
 `submit_reader_message(request_id, kind, name, email, subject, body)` can be run only by `service_role`. `kind` is `letter`, `question` or `correction`. The name is at most 120 characters, the subject 160 and the message 5,000. The email follows `private.is_valid_contact_email`. Text must already be trimmed with `\n` line endings. Control and bidirectional characters are refused, and only the message may contain line breaks or tabs. A new message returns `{ok, replayed: false}`. The same request ID with the same content returns `replayed: true`, even at a cap; different content returns `request_conflict`. Other failures are `invalid_input`, `rate_limited` (more than 5 in any minute or 20 in any day, across all readers) and `retryable` (the two-second lock wait ran out). None of them stores anything. Once a message is deleted, its request ID can be used again.
+
+**Form.** `/letters/how-to-submit` has the form, and `submitReaderMessageAction(previous, formData)` handles it, with or without JavaScript. It is a public endpoint, so it ignores the previous state and checks every field. It reads `requestId`, `kind`, `name`, `email`, `subject`, `body`, `retry` and the hidden `leave_blank` field. It trims the text, converts line endings to `\n` and applies the database's limits. Preview deployments save nothing. If `leave_blank` is filled in, nothing is saved and the reader sees an error.
+
+The result is one of three states:
+
+- `sent`: the database confirmed that the message was saved, or had already been saved. Nothing the reader typed is returned.
+- `editing`: this attempt saved nothing. The form keeps the reader's text and shows field errors or a `problem`: `invalid`, `trap`, `rate_limited`, `busy`, `already_used` or `failed`. `already_used` follows a `request_conflict` and gives the form a new request ID, so the reader can choose to send the new message.
+- `unconfirmed`: the reply was lost or not recognized, so the message may have been saved. The form locks it, and **Try again** sends the same ID and content with `retry=1`. A `busy` or `failed` retry stays locked, because neither shows whether the first attempt was saved. `rate_limited` unlocks the form, because the database looks for a saved copy before it checks its limits.
+
+With JavaScript, the browser checks the fields before sending, and a lost connection or a firewall 429 becomes `unconfirmed`. Its message says to wait 10 minutes if this keeps happening. Without JavaScript, the browser shows Vercel's own 429 page instead of the form. Every page load creates a request ID. Server logs never include anything a reader typed. The page shows the contact email if one is set.
 
 Signed-in editors and administrators with an eligible identity, active membership and active profile can run the other functions. Reads raise `42501` for anyone else, before looking up a message. Writes return `forbidden`.
 

@@ -27,7 +27,9 @@ test("About and submission navigation work without JavaScript", async ({
     await expect(main.getByRole("heading", { level: 1 })).toHaveText(
       "How to Submit",
     );
-    await expect(main.locator("form")).toHaveCount(0);
+    await expect(
+      main.getByRole("button", { name: "Send message" }),
+    ).toBeVisible();
     await main.getByRole("link", { name: "About The Gavel" }).click();
     await expect(main.getByRole("heading", { level: 1 })).toHaveText(
       "About The Gavel",
@@ -113,14 +115,17 @@ test(
       });
       for (const path of ["/about", "/letters/how-to-submit"]) {
         await page.goto(path);
-        await expect(main.getByText(/not available yet/)).toBeVisible();
+        const about = path === "/about";
+        await expect(main.getByText(/not available yet/)).toHaveCount(
+          about ? 1 : 0,
+        );
         await expect(
           main.getByRole("heading", { name: "Contact" }),
         ).toHaveCount(0);
-        await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-          "content",
-          /noindex/,
-        );
+        // The form works without copy, so only About is left out of search.
+        await expect(
+          page.locator('meta[name="robots"][content*="noindex"]'),
+        ).toHaveCount(about ? 1 : 0);
       }
       update({
         mission: "<script>window.informationInjected=true</script>",
@@ -130,7 +135,10 @@ test(
       });
       for (const path of ["/about", "/letters/how-to-submit"]) {
         await page.goto(path);
-        await expect(main.getByText(/not available yet/)).toBeVisible();
+        await expect(main.getByText(/not available yet/)).toHaveCount(
+          path === "/about" ? 1 : 0,
+        );
+        await expect(main.getByText("bad@")).toHaveCount(0);
         await expect(
           main.getByRole("heading", { name: "Contact" }),
         ).toHaveCount(0);

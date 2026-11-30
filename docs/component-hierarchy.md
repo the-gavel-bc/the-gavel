@@ -31,7 +31,7 @@ The header's public section links identify planned Phase 5 destinations. Dashboa
 | `/search`                                           | Published-content search                   | Public                |
 | `/about`                                            | Mission, history, and staff information    | Public                |
 | `/letters`                                          | Published Letter to the Editor archive     | Public                |
-| `/letters/how-to-submit`                            | Submission instructions                    | Public                |
+| `/letters/how-to-submit`                            | Contact form and submission instructions   | Public                |
 | `/sign-in`                                          | Google sign-in                             | Public                |
 | Not-found boundary                                  | Search and return-home recovery            | Public                |
 
@@ -228,7 +228,7 @@ SearchForm supplies the labeled native GET query to navigation, results and reco
 
 ## Public information pages (Phase 5 Task 19)
 
-`/about` and `/letters/how-to-submit` reuse the checked request-cached public site reader. SiteInformationPage renders mission or submission instructions as escaped paragraphs, preserves single line breaks, and shows only configured contact/Instagram links. Missing primary copy has honest feedback and noindex metadata; unavailable reads have separate noindex/retry feedback. No client component, intake form, history/staff copy or new settings contract is introduced. The [Task 19 plan](superpowers/plans/2026-11-10-public-information-pages.md) records verification and unresolved production copy.
+`/about` and `/letters/how-to-submit` reuse the checked request-cached public site reader. SiteInformationPage renders mission or submission instructions as escaped paragraphs, preserves single line breaks, and shows only configured contact/Instagram links. About has honest feedback and noindex metadata when its copy is missing, and separate noindex/retry feedback when the read fails. How to Submit is always indexable, because its form works without stored copy. It leaves out the instructions section when none are stored. `ReaderMessageForm` is a client component for the [reader message form](api-contracts.md#reader-messages), and it also works without JavaScript. `ReaderMessageNotices` holds its consent and privacy wording. No history/staff copy or new settings contract is introduced. The [Task 19 plan](superpowers/plans/2026-11-10-public-information-pages.md) records verification and unresolved production copy.
 
 ## Status changes during private conflict recovery
 

@@ -108,8 +108,7 @@ export async function getPublicSitemap(): Promise<PublicSitemapResult> {
     // Navigation supplies copy flags for the information pages.
     const info = site.kind === "ok" ? site.information : null;
     if (info?.mission?.trim()) paths.push("/about");
-    if (info?.submissionInstructions?.trim())
-      paths.push("/letters/how-to-submit");
+    paths.push("/letters/how-to-submit");
     const sorted = (set: Set<string>) => [...set].sort();
     for (const s of sorted(sections))
       paths.push(s === LETTERS_SECTION_SLUG ? "/letters" : `/sections/${s}`);

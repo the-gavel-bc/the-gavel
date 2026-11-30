@@ -101,10 +101,13 @@ it("derives non-empty archives from listed articles on validated SITE_URL", asyn
   );
 });
 
-it("omits informational pages without primary copy", async () => {
+it("omits About without its copy, but always lists the contact form", async () => {
   mocks.site.mockResolvedValue(site("  ", null));
   respond({ kind: "ok", items: [], hasMore: false });
-  expect(await urls()).toEqual(["https://gavel.example/"]);
+  expect(await urls()).toEqual([
+    "https://gavel.example/",
+    "https://gavel.example/letters/how-to-submit",
+  ]);
 });
 
 it("keeps articles and archives when navigation is unavailable", async () => {
@@ -116,6 +119,7 @@ it("keeps articles and archives when navigation is unavailable", async () => {
   });
   expect(await urls()).toEqual([
     "https://gavel.example/",
+    "https://gavel.example/letters/how-to-submit",
     "https://gavel.example/letters",
     "https://gavel.example/authors/owner",
     "https://gavel.example/articles/story-1",

@@ -1,0 +1,149 @@
+/* Two classes deep, so these win over the information page's own link, heading
+   and paragraph styles. */
+.form h3 {
+  margin: 0 0 0.5rem;
+  font: 700 1.0625rem/1.4 var(--reader-sans);
+}
+.form form {
+  font-family: var(--reader-sans);
+}
+.form .field {
+  margin-block: 1.5rem;
+}
+.form .field label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.form .field input,
+.form .field select,
+.form .field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--reader-muted);
+  border-radius: var(--reader-radius);
+  background: #fff;
+  color: var(--reader-ink);
+  /* At least 16px, so phones do not zoom in on focus. */
+  font: 1rem/1.5 var(--reader-sans);
+}
+.form .field textarea {
+  resize: vertical;
+}
+.form .field [aria-invalid="true"] {
+  border: 2px solid #b3261e;
+}
+.form .hint,
+.form .error {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.form .hint {
+  color: var(--reader-muted);
+}
+.form .error {
+  color: #b3261e;
+  font-weight: 700;
+}
+.form .problem,
+.form .success {
+  margin-block: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-left: 0.25rem solid #b3261e;
+  background: #fdf1f0;
+}
+.form .success {
+  border-color: var(--reader-blue);
+  background: var(--reader-soft);
+}
+.form .problem :is(p, li),
+.form .success p,
+.form .notices p {
+  margin: 0;
+  font: 1rem/1.6 var(--reader-sans);
+}
+.form .problem ul {
+  margin-top: 0.5rem;
+}
+.form .problem .link,
+.form .link {
+  display: inline;
+  min-height: 0;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--reader-blue);
+  font: inherit;
+  text-decoration: underline;
+}
+.form .problem li {
+  padding-block: 0.375rem;
+}
+.form .link:hover {
+  background: none;
+  color: var(--reader-ink);
+}
+.form .review {
+  margin-block: 1.5rem;
+}
+.form .review dt {
+  margin-top: 1rem;
+  font-weight: 700;
+}
+.form .review dd {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+}
+.form .notices {
+  margin-block: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--reader-radius);
+  background: var(--reader-soft);
+}
+.form .notices p + h3 {
+  margin-top: 1rem;
+}
+.form button {
+  min-height: 2.75rem;
+  padding: 0.625rem 1.5rem;
+  border: 1px solid var(--reader-blue);
+  border-radius: 999px;
+  background: var(--reader-blue);
+  color: #fff;
+  font: 700 1rem/1.2 var(--reader-sans);
+  cursor: pointer;
+}
+.form button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.form .sending {
+  min-height: 1.75rem;
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+}
+/* Off screen rather than display: none, which simple bots look for. */
+.trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (forced-colors: active) {
+  .form button {
+    border-color: ButtonText;
+  }
+  .form button[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
+}
