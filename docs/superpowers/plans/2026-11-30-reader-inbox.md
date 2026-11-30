@@ -1,6 +1,6 @@
 # Plan: reader contact form and dashboard inbox
 
-Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slices 1 (database) and 2 (dashboard inbox) are built; slices 3 and 4 are not. The newsroom still owes its letter rules, consent wording, privacy notice and contact email, and an answer on Boston College rules. These are needed before slice 4 launches.
+Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slices 1 (database) and 2 (dashboard inbox) are live. Slice 4 (public form) is built but not launched. Slice 3 (automatic deletion) is a separate change that must go live first. The newsroom still owes its letter rules, consent wording, privacy notice and contact email, and an answer on Boston College rules. These are needed before slice 4 launches.
 
 ## Goal
 
@@ -81,6 +81,22 @@ Use separate PRs from `main`, not stacked ones, with commits of at most 300 chan
 - **Browser:** send, read, close, reopen and delete; blocked roles; no JavaScript; keyboard use; 320 px. Run through the real local API, because pgTAP does not load `safeupdate`. Tag tests that use the shared caps `@exclusive`.
 - **Before launch:** run the documented checks. On the live site, send one labeled test message, confirm the firewall rule, run cleanup, then delete the test message. Have someone test with a screen reader.
 
+## Launch checklist
+
+Merging slice 4 opens the form to readers. Do not merge it until all of these are done:
+
+- [ ] Slice 3 is live, and the daily cleanup has returned a 200 response on production.
+- [x] The owner approved the Letter to the Editor wording as drafted in `reader-message-notices.tsx`, with no extra letter rules (2026-11-30).
+- [x] The owner approved the deletion times: 90 days after closing, or one year after arrival while open (2026-11-30).
+- [ ] The owner has approved the rest of the draft privacy notice in `reader-message-notices.tsx`.
+- [ ] The newsroom has confirmed any Boston College privacy or records rules, including for the deletion times.
+- [ ] The owner has confirmed the contact email that staff check. The address they gave ended in `gmail.co`, but the one on the live site ends in `gmail.com`.
+- [ ] Staff know to check the Reader inbox, because the site sends no email alerts.
+- [ ] The Vercel Firewall rule for `POST /letters/how-to-submit` is on, after a trial in log mode.
+- [ ] Someone has tested the form with a screen reader.
+
+After launch, send one labeled test message on the live site, find it in the inbox, then delete it.
+
 ## Later options
 
 Add these only if the newsroom needs them: email alerts, a managed bot check, assignments, internal notes, or creating a draft from a letter.
@@ -90,3 +106,5 @@ Add these only if the newsroom needs them: email alerts, a managed bot check, as
 **Slice 1 (2026-11-30):** five rules were broken on purpose inside rolled-back tests: letting authors in, letting editors delete, moving the minute cap by one, and removing the deletion version check and the active-profile check. Each made the matching test fail. The hosted database has not been changed.
 
 **Slice 2 (2026-11-30):** checking by hand at 320 px and with the keyboard found two problems, both now fixed and covered by tests. The menu's hidden count text made every dashboard page scroll sideways on narrow screens. Disabling a button while it saved moved keyboard focus to the top of the page, so the buttons use `aria-disabled` and ignore extra presses instead. Before slice 3, tell staff what reopening an old message does to its deletion date.
+
+**Slice 4 (2026-11-30):** letter rules are not editable in the dashboard, because that setting was removed on purpose (`f7020b3`). The rules and notices are part of the page instead. Any instructions already stored still appear. Browser tests save messages through the real local API, with and without JavaScript. One lets the server save a message, then drops its reply. Retrying left one saved message. Checking the page by eye found that an incomplete form could be locked as "may have been saved" if the connection dropped. The browser now checks the fields first, so it sends only complete messages. A retry marker keeps a message locked until the database gives a definite answer.

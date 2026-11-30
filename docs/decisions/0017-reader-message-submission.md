@@ -1,6 +1,6 @@
 # 0017: Save reader messages through a server-only database function
 
-- Status: Accepted; database and dashboard inbox implemented. Cleanup and the public form are planned.
+- Status: Accepted; database, dashboard inbox and public form implemented. The form is not launched. Cleanup is a separate change.
 - Date: 2026-11-30
 - Related requirements: [plan](../superpowers/plans/2026-11-30-reader-inbox.md)
 - Supersedes / superseded by: none
@@ -11,7 +11,7 @@ Readers who are not signed in will send messages that include personal contact d
 
 ## Decision
 
-Only `service_role` can run `submit_reader_message`. A Server Action will check the form, then call it with the existing server-only key. The owner approved this new use of that key on 2026-11-30. The key never reaches a browser, and the function can only store one checked message: it cannot read, change or delete anything.
+Only `service_role` can run `submit_reader_message`. A Server Action checks the form, then calls it with the existing server-only key. The owner approved this new use of that key on 2026-11-30. The key never reaches a browser, and the function can only store one checked message: it cannot read, change or delete anything.
 
 The database checks every field again. It stores no IP address or user agent. Under one lock, it treats a repeated request ID with the same content as the same message, refuses the ID with different content, and stores at most 5 messages in any minute and 20 in any day, across all readers (limits set by the owner on 2026-11-30). It waits at most two seconds for that lock, then asks the caller to retry.
 
