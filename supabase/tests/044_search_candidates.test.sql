@@ -78,7 +78,7 @@ select throws_ok($$ select * from private.search_article_candidates(array['Upper
 select throws_ok($$ select * from private.search_article_candidates(array_fill('word'::text,array[9])) $$,'22023',null,'too many terms rejected');
 select throws_ok($$ select * from private.search_article_candidates(array['word'],26) $$,'22023',null,'excess result limit rejected');
 select throws_ok($$ select * from private.search_article_candidates(array['word'],1,now(),null) $$,'22023',null,'unpaired cursor rejected');
-select ok(not has_function_privilege('anon','private.search_article_candidates(text[],integer,timestamptz,uuid)','execute'),'no anonymous search endpoint yet');
-select ok(not has_function_privilege('authenticated','private.search_article_candidates(text[],integer,timestamptz,uuid)','execute'),'authenticated cannot bypass future public quota');
+select ok(not has_function_privilege('anon','private.search_article_candidates(text[],integer,timestamptz,uuid)','execute'),'anonymous cannot skip public search and its quota');
+select ok(not has_function_privilege('authenticated','private.search_article_candidates(text[],integer,timestamptz,uuid)','execute'),'authenticated cannot skip public search and its quota');
 select * from finish();
 rollback;
