@@ -88,7 +88,7 @@ Merging slice 4 opens the form to readers. Do not merge it until all of these ar
 - [ ] Slice 3 is live, and the daily cleanup has returned a 200 response on production.
 - [x] The owner approved the Letter to the Editor wording as drafted in `reader-message-notices.tsx`, with no extra letter rules (2026-11-30).
 - [x] The owner approved the deletion times: 90 days after closing, or one year after arrival while open (2026-11-30).
-- [ ] The owner has approved the rest of the draft privacy notice in `reader-message-notices.tsx`.
+- [x] The owner approved the rest of the privacy notice as drafted in `reader-message-notices.tsx` (2026-11-30).
 - [ ] The newsroom has confirmed any Boston College privacy or records rules, including for the deletion times.
 - [ ] The owner has confirmed the contact email that staff check. The address they gave ended in `gmail.co`, but the one on the live site ends in `gmail.com`.
 - [ ] Staff know to check the Reader inbox, because the site sends no email alerts.

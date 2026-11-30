@@ -1,9 +1,8 @@
 import styles from "./reader-message-form.module.css";
 
-// The owner approved the letter wording and the deletion times on 2026-11-30.
-// DRAFT: the rest of the privacy notice still needs approval, and any Boston
-// College privacy and records rules must be confirmed, before the form
-// launches. Keep the times in step with delete_expired_reader_messages.
+// The owner approved this wording on 2026-11-30, so ask before changing it. Any
+// Boston College privacy and records rules must still be confirmed before the
+// form launches. Keep the times in step with delete_expired_reader_messages.
 export function ReaderMessageNotices() {
   return (
     <div className={styles.notices}>
