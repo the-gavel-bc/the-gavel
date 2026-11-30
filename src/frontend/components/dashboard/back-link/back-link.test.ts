@@ -37,3 +37,13 @@ it("never returns to the empty new-draft form after creating", () => {
     backTarget("/dashboard/articles/abc", "/dashboard/articles/new"),
   ).toMatchObject({ href: "/dashboard" });
 });
+
+it("goes from a reader message back to its list", () => {
+  expect(backTarget("/dashboard/inbox/abc", null)).toEqual({
+    href: "/dashboard/inbox",
+    label: "Reader inbox",
+  });
+  expect(
+    backTarget("/dashboard/inbox/abc", "/dashboard/inbox?state=closed"),
+  ).toMatchObject({ href: "/dashboard/inbox?state=closed" });
+});

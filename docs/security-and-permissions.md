@@ -60,7 +60,7 @@ Membership approval/promotion, last-eligible-administrator counting and trusted-
 
 [2] Mode `correct` of `private.article_authority`, used only by `set_article_correction` (see the [corrections plan](superpowers/plans/2026-11-24-article-corrections.md)). Browser journeys in `e2e/roles/` and `supabase/tests/091_admin_only_role_boundary.test.sql` check the matrix end to end; the one-time demo import function is callable only by the service role ([ADR 0015](decisions/0015-demo-article-import.md)).
 
-[3] Database functions only so far; the dashboard page is planned. Sending a message is not a visitor permission: only the server can call `submit_reader_message` ([ADR 0017](decisions/0017-reader-message-submission.md)).
+[3] Enforced by the database functions and checked again by the Reader inbox page and its actions. Sending a message is not a visitor permission: only the server can call `submit_reader_message` ([ADR 0017](decisions/0017-reader-message-submission.md)).
 
 Additional credits never imply ownership. Each article has one designated owner.
 

@@ -10,6 +10,8 @@ export interface DashboardShellProps extends PropsWithChildren {
   displayName: string;
   isAdmin: boolean;
   canReview?: boolean;
+  /** Shown on the Reader inbox link; may still be loading. */
+  inboxCount?: ReactNode;
   accountAction?: ReactNode;
 }
 
@@ -18,6 +20,7 @@ export function DashboardShell({
   displayName,
   isAdmin,
   canReview,
+  inboxCount,
   accountAction,
 }: DashboardShellProps) {
   return (
@@ -42,7 +45,11 @@ export function DashboardShell({
         </div>
       </header>
       <div className={styles.layout}>
-        <DashboardNav isAdmin={isAdmin} canReview={canReview} />
+        <DashboardNav
+          isAdmin={isAdmin}
+          canReview={canReview}
+          inboxCount={inboxCount}
+        />
         <main id="main-content" tabIndex={-1} className={styles.main}>
           <DashboardBackLink />
           {children}

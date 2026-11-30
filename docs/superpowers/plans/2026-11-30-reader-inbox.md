@@ -1,6 +1,6 @@
 # Plan: reader contact form and dashboard inbox
 
-Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slice 1 (database) is built; slices 2 to 4 are not. The newsroom still owes its letter rules, consent wording, privacy notice and contact email, and an answer on Boston College rules. These are needed before slice 4 launches.
+Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slices 1 (database) and 2 (dashboard inbox) are built; slices 3 and 4 are not. The newsroom still owes its letter rules, consent wording, privacy notice and contact email, and an answer on Boston College rules. These are needed before slice 4 launches.
 
 ## Goal
 
@@ -88,3 +88,5 @@ Add these only if the newsroom needs them: email alerts, a managed bot check, as
 ## Verification notes
 
 **Slice 1 (2026-11-30):** five rules were broken on purpose inside rolled-back tests: letting authors in, letting editors delete, moving the minute cap by one, and removing the deletion version check and the active-profile check. Each made the matching test fail. The hosted database has not been changed.
+
+**Slice 2 (2026-11-30):** checking by hand at 320 px and with the keyboard found two problems, both now fixed and covered by tests. The menu's hidden count text made every dashboard page scroll sideways on narrow screens. Disabling a button while it saved moved keyboard focus to the top of the page, so the buttons use `aria-disabled` and ignore extra presses instead. Before slice 3, tell staff what reopening an old message does to its deletion date.
