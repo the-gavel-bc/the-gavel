@@ -77,6 +77,7 @@ insert into calls values
   ('write','not_found','remove a member photo','public.admin_remove_profile_photo(''10000000-0000-0000-0000-000000000002'')'),
   ('write','not_found','purge image','public.purge_article_image(''91000000-0000-0000-0000-000000000002'',''91000000-0000-0000-0000-000000000003'')'),
   ('write','not_found','restore archived article','public.restore_article(''91000000-0000-0000-0000-000000000002'',1,gen_random_uuid())'),
+  ('write','forbidden','delete reader message','public.delete_reader_message(gen_random_uuid(),1)'),
   ('write','forbidden','delete archived article','public.delete_archived_article(gen_random_uuid(),1,gen_random_uuid(),true)');
 
 create temp table seen(role text, label text, outcome text);
