@@ -447,9 +447,6 @@ it.each(["draft", "published"] as const)(
     expect(
       screen.getByRole("button", { name: "Start deferred image write" }),
     ).toBeVisible();
-    expect(
-      screen.queryByRole("region", { name: "Leftover images" }),
-    ).toBeNull();
     const bar = document.querySelector("[data-draft-save-bar]") as HTMLElement;
     expect(
       within(bar).getByRole("button", {

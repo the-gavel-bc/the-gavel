@@ -9,7 +9,11 @@ vi.mock("@/backend/auth/access/access", () => ({ getCurrentAccess: m.access }));
 vi.mock("./retired-media-cleanup", () => ({ runRetiredMediaCleanup: m.run }));
 import { retryMediaCleanupAction } from "./cleanup-actions";
 const old = { ...process.env };
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  // A separate local test stack sets this in the shell.
+  delete process.env.GAVEL_SUPABASE_API_PORT;
+});
 afterEach(() => {
   process.env = { ...old };
 });

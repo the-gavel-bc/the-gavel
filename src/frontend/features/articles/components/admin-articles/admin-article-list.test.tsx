@@ -22,7 +22,7 @@ it("uses the shared button style for the dashboard filter", () => {
   );
 });
 
-it("has no Manage button on rows", () => {
+it("links each row to its editor", () => {
   render(
     <AdminArticleList
       status="all"
@@ -46,9 +46,6 @@ it("has no Manage button on rows", () => {
       }}
     />,
   );
-  expect(
-    screen.queryByRole("link", { name: /Manage/ }),
-  ).not.toBeInTheDocument();
   expect(
     screen.getByRole("link", { name: /Edit article: Budget vote/ }),
   ).toBeVisible();

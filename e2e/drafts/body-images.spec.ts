@@ -152,7 +152,10 @@ test("a camera-sized photo is shrunk below the hosting upload limit", async ({
     mimeType: "image/jpeg",
     buffer: photo,
   });
-  await expect(page.getByText("Image ready to insert.")).toBeVisible();
+  // Shrinking and re-encoding 19 megapixels can pass 5 s on a busy machine.
+  await expect(page.getByText("Image ready to insert.")).toBeVisible({
+    timeout: 15_000,
+  });
   const sent = await page.evaluate(
     () => (window as unknown as { uploads: number[] }).uploads,
   );

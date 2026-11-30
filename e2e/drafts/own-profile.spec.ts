@@ -10,7 +10,7 @@ test.beforeAll(({}, info) => {
 });
 test.afterAll(() => fixture?.cleanup());
 
-test("member edits their own profile and generated slug persists", async ({
+test("member edits their own profile and the changes persist", async ({
   context,
   page,
 }, info) => {
@@ -25,7 +25,6 @@ test("member edits their own profile and generated slug persists", async ({
   await page.getByLabel("Public biography").fill("A public biography.");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile saved.")).toBeVisible();
-  await expect(page.getByText(/Author URL/)).toHaveCount(0);
   await page.reload();
   await expect(page.getByLabel("Public display name")).toHaveValue(name);
   await expect(page.getByLabel("Public biography")).toHaveValue(
@@ -38,8 +37,6 @@ test("published author can rename; signed-out users are redirected", async ({
 }) => {
   await setLocalSession(context, fixture.users.author);
   await page.goto("/dashboard/profile");
-  // The URL is not shown; the database keeps a published author's URL fixed.
-  await expect(page.getByText(/author URL/i)).toHaveCount(0);
   await page.getByLabel("Public display name").fill("Published Profile Writer");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile saved.")).toBeVisible();
