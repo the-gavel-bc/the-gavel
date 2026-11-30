@@ -51,8 +51,8 @@ Each article has exactly one primary section. It may also have multiple administ
 
 | Section              | Initial navigation categories                             |
 | -------------------- | --------------------------------------------------------- |
-| News                 | Initial categories to be confirmed during content setup   |
-| Features             | On-Campus, Off-Campus, Authentic Eagles                   |
+| News                 | On-Campus, Off-Campus, National, International            |
+| Features             | Authentic Eagles                                          |
 | Opinions             | Beyond Campus, Campus POV                                 |
 | Culture              | Politics and Activism, Arts and Entertainment             |
 | Sports               | Football, Hockey, Basketball, Press Pass                  |
@@ -138,7 +138,6 @@ Approved by the owner on 2026-11-30 and no longer deferred. The database is buil
 
 ## Client questions to confirm before launch
 
-- Which initial News categories should be created?
 - Which newsletter provider should be integrated after the MVP?
 - What analytics service, if any, is permitted by Boston College?
 - Who will own the domain, DNS, GitHub, Vercel, Supabase, Google OAuth, and billing accounts?
