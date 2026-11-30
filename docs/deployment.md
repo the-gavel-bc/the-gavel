@@ -67,7 +67,7 @@ Browser security headers ship with the application (see [security](security-and-
 | `20261130010000_reader_messages.sql` | Not yet applied                                  | [TODO: owner]                                 |
 | `20261130020000_reader_inbox.sql`    | Not yet applied                                  | [TODO: owner]                                 |
 
-Apply the pending migrations after they are reviewed and merged, with `pnpm supabase db push --dry-run`, then `pnpm supabase db push`, before or together with the deploy that needs them. No deployed code uses the reader message functions yet.
+Apply the pending migrations after they are reviewed and merged, with `pnpm supabase db push --dry-run`, then `pnpm supabase db push`, before or together with the deploy that needs them. The Reader inbox page needs both `20261130` migrations, so apply them before merging it.
 
 ## Release checklist
 
