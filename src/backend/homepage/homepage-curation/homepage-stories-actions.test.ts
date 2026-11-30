@@ -43,8 +43,8 @@ it("returns a page of twelve published stories with images", async () => {
   });
 });
 
-it("denies non-administrators before any query", async () => {
-  mocks.access.mockResolvedValue({ status: "active", role: "author" });
+it.each(["author", "editor"])("denies an %s before any query", async (role) => {
+  mocks.access.mockResolvedValue({ status: "active", role });
   expect(await listHomepageStoriesAction({})).toEqual({
     ok: false,
     code: "forbidden",

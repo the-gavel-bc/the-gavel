@@ -88,26 +88,29 @@ it("reads only safe admin summaries with filter-bound keyset pagination", async 
     }),
   ).rejects.toThrow("Invalid admin article request.");
 });
-it("rejects forged inputs and non-admin access before any article read", async () => {
-  for (const input of [
-    { pageSize: 51 },
-    { status: "other" },
-    { search: "a\u0000b" },
-    { cursor: "invalid" },
-    { owner: profileId },
-  ])
-    await expect(getAdminArticlesPage(input as never)).rejects.toThrow(
-      "Invalid admin article request.",
+it.each(["author", "editor"])(
+  "rejects forged inputs and an %s before any article read",
+  async (role) => {
+    for (const input of [
+      { pageSize: 51 },
+      { status: "other" },
+      { search: "a\u0000b" },
+      { cursor: "invalid" },
+      { owner: profileId },
+    ])
+      await expect(getAdminArticlesPage(input as never)).rejects.toThrow(
+        "Invalid admin article request.",
+      );
+    mocks.guard.mockResolvedValue({ ...access, role });
+    await expect(getAdminArticlesPage({})).rejects.toThrow(
+      "Administrator access required.",
     );
-  mocks.guard.mockResolvedValue(access);
-  await expect(getAdminArticlesPage({})).rejects.toThrow(
-    "Administrator access required.",
-  );
-  await expect(getAdminArticleDetail(articleId)).rejects.toThrow(
-    "Administrator access required.",
-  );
-  expect(http.network).not.toHaveBeenCalled();
-});
+    await expect(getAdminArticleDetail(articleId)).rejects.toThrow(
+      "Administrator access required.",
+    );
+    expect(http.network).not.toHaveBeenCalled();
+  },
+);
 it("loads a safe archived detail and masks missing or failed reads", async () => {
   http.respond(row);
   expect(await getAdminArticleDetail(articleId)).toMatchObject({

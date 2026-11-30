@@ -47,14 +47,17 @@ beforeEach(() => {
   });
 });
 
-it("blocks authors before the member directory query", async () => {
-  mocks.guard.mockResolvedValue({ status: "active", role: "author" });
-  render(await Page({ searchParams: Promise.resolve({}) }));
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    "Administrator access required.",
-  );
-  expect(mocks.list).not.toHaveBeenCalled();
-});
+it.each(["author", "editor"])(
+  "blocks an %s before the member directory query",
+  async (role) => {
+    mocks.guard.mockResolvedValue({ status: "active", role });
+    render(await Page({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Administrator access required.",
+    );
+    expect(mocks.list).not.toHaveBeenCalled();
+  },
+);
 
 it("renders native filter and safe empty state", async () => {
   render(await Page({ searchParams: Promise.resolve({ state: "invited" }) }));

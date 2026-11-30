@@ -35,18 +35,21 @@ it("reads bounded safe saved and fallback projections", async () => {
     "/rpc/get_admin_homepage_curation",
   );
 });
-it("denies authors and hides malformed or failed reads", async () => {
-  mocks.guard.mockResolvedValueOnce(access);
-  await expect(getAdminHomepageCuration()).rejects.toThrow(
-    "Administrator access required.",
-  );
-  expect(http.network).not.toHaveBeenCalled();
-  http.respond({ message: "private" }, 500);
-  await expect(getAdminHomepageCuration()).rejects.toThrow(
-    "Unable to load homepage curation.",
-  );
-  http.respond({ version: 0 });
-  await expect(getAdminHomepageCuration()).rejects.toThrow(
-    "Unable to load homepage curation.",
-  );
-});
+it.each(["author", "editor"])(
+  "denies an %s and hides malformed or failed reads",
+  async (role) => {
+    mocks.guard.mockResolvedValueOnce({ ...access, role });
+    await expect(getAdminHomepageCuration()).rejects.toThrow(
+      "Administrator access required.",
+    );
+    expect(http.network).not.toHaveBeenCalled();
+    http.respond({ message: "private" }, 500);
+    await expect(getAdminHomepageCuration()).rejects.toThrow(
+      "Unable to load homepage curation.",
+    );
+    http.respond({ version: 0 });
+    await expect(getAdminHomepageCuration()).rejects.toThrow(
+      "Unable to load homepage curation.",
+    );
+  },
+);

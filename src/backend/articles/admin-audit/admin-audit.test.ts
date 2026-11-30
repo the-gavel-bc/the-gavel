@@ -100,18 +100,21 @@ it("rejects malformed or unbounded requests before access or database reads", as
   expect(http.network).not.toHaveBeenCalled();
 });
 
-it("blocks authors before the RPC and masks database failures", async () => {
-  mocks.guard.mockResolvedValue(access);
-  await expect(listAuditEvents({})).rejects.toThrow(
-    "Administrator access required.",
-  );
-  expect(http.network).not.toHaveBeenCalled();
-  mocks.guard.mockResolvedValue({ ...access, role: "administrator" });
-  http.respond({ message: "private SQL detail" }, 500);
-  await expect(listAuditEvents({})).rejects.toThrow(
-    "Unable to load article activity.",
-  );
-});
+it.each(["author", "editor"])(
+  "blocks an %s before the RPC and masks database failures",
+  async (role) => {
+    mocks.guard.mockResolvedValue({ ...access, role });
+    await expect(listAuditEvents({})).rejects.toThrow(
+      "Administrator access required.",
+    );
+    expect(http.network).not.toHaveBeenCalled();
+    mocks.guard.mockResolvedValue({ ...access, role: "administrator" });
+    http.respond({ message: "private SQL detail" }, 500);
+    await expect(listAuditEvents({})).rejects.toThrow(
+      "Unable to load article activity.",
+    );
+  },
+);
 
 it("rejects raw or unexpected database fields in displayed events", async () => {
   for (const action of [

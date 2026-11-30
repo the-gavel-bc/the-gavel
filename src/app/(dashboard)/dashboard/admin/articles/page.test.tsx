@@ -19,14 +19,17 @@ beforeEach(() => {
   mocks.guard.mockResolvedValue({ status: "active", role: "administrator" });
   mocks.list.mockResolvedValue({ items: [], nextCursor: null });
 });
-it("blocks an author before the admin query", async () => {
-  mocks.guard.mockResolvedValue({ status: "active", role: "author" });
-  render(await Page({ searchParams: Promise.resolve({}) }));
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    "Administrator access required.",
-  );
-  expect(mocks.list).not.toHaveBeenCalled();
-});
+it.each(["author", "editor"])(
+  "blocks an %s before the admin query",
+  async (role) => {
+    mocks.guard.mockResolvedValue({ status: "active", role });
+    render(await Page({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Administrator access required.",
+    );
+    expect(mocks.list).not.toHaveBeenCalled();
+  },
+);
 it("shows an empty list and native status/title filters", async () => {
   render(
     await Page({

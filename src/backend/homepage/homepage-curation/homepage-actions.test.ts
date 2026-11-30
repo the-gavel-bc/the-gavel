@@ -42,16 +42,19 @@ it("passes only validated IDs and version to user-scoped RPC", async () => {
     p_read_this: [],
   });
 });
-it("blocks authors and masks transport errors", async () => {
-  mocks.access.mockResolvedValueOnce({ status: "active", role: "author" });
-  expect(await saveHomepageAction(command)).toEqual({
-    ok: false,
-    code: "forbidden",
-  });
-  expect(mocks.rpc).not.toHaveBeenCalled();
-  mocks.rpc.mockResolvedValue({ data: null, error: { message: "private" } });
-  expect(await saveHomepageAction(command)).toEqual({
-    ok: false,
-    code: "unavailable",
-  });
-});
+it.each(["author", "editor"])(
+  "blocks an %s and masks transport errors",
+  async (role) => {
+    mocks.access.mockResolvedValueOnce({ status: "active", role });
+    expect(await saveHomepageAction(command)).toEqual({
+      ok: false,
+      code: "forbidden",
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "private" } });
+    expect(await saveHomepageAction(command)).toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  },
+);
