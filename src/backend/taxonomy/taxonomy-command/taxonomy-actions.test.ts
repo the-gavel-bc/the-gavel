@@ -52,16 +52,19 @@ it("sends checked fields to the section operation", async () => {
     p_active: true,
   });
 });
-it("blocks authors and hides transport failures", async () => {
-  mocks.access.mockResolvedValueOnce({ status: "active", role: "author" });
-  expect(await updateTaxonomyAction(command)).toEqual({
-    ok: false,
-    code: "forbidden",
-  });
-  expect(mocks.rpc).not.toHaveBeenCalled();
-  mocks.rpc.mockResolvedValue({ data: null, error: { message: "private" } });
-  expect(await updateTaxonomyAction(command)).toEqual({
-    ok: false,
-    code: "unavailable",
-  });
-});
+it.each(["author", "editor"])(
+  "blocks an %s and hides transport failures",
+  async (role) => {
+    mocks.access.mockResolvedValueOnce({ status: "active", role });
+    expect(await updateTaxonomyAction(command)).toEqual({
+      ok: false,
+      code: "forbidden",
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "private" } });
+    expect(await updateTaxonomyAction(command)).toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  },
+);

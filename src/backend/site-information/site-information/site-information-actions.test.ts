@@ -28,14 +28,17 @@ const command = {
 };
 describe("site information save", () => {
   beforeEach(() => vi.clearAllMocks());
-  it("denies an author without calling the database", async () => {
-    mocks.access.mockResolvedValue({ status: "active", role: "author" });
-    expect(await saveSiteInformationAction(command)).toEqual({
-      ok: false,
-      code: "forbidden",
-    });
-    expect(mocks.rpc).not.toHaveBeenCalled();
-  });
+  it.each(["author", "editor"])(
+    "denies an %s without calling the database",
+    async (role) => {
+      mocks.access.mockResolvedValue({ status: "active", role });
+      expect(await saveSiteInformationAction(command)).toEqual({
+        ok: false,
+        code: "forbidden",
+      });
+      expect(mocks.rpc).not.toHaveBeenCalled();
+    },
+  );
   it("saves as administrator and returns safe validated results", async () => {
     mocks.access.mockResolvedValue({ status: "active", role: "administrator" });
     mocks.rpc.mockResolvedValueOnce({

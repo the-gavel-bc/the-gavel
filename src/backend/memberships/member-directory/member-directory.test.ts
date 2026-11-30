@@ -70,23 +70,26 @@ it("returns a bounded page of staff and a cursor for the next one", async () => 
   );
 });
 
-it("rejects malformed filters and authors before any RPC", async () => {
-  for (const input of [
-    { state: "pending" },
-    { pageSize: 51 },
-    { cursor: "bad" },
-    { role: "owner" },
-  ])
-    await expect(listMembers(input)).rejects.toThrow(
-      "Invalid membership list request.",
+it.each(["author", "editor"])(
+  "rejects malformed filters and an %s before any RPC",
+  async (role) => {
+    for (const input of [
+      { state: "pending" },
+      { pageSize: 51 },
+      { cursor: "bad" },
+      { role: "owner" },
+    ])
+      await expect(listMembers(input)).rejects.toThrow(
+        "Invalid membership list request.",
+      );
+    expect(mocks.guard).not.toHaveBeenCalled();
+    mocks.guard.mockResolvedValue({ ...access, role });
+    await expect(listMembers({})).rejects.toThrow(
+      "Administrator access required.",
     );
-  expect(mocks.guard).not.toHaveBeenCalled();
-  mocks.guard.mockResolvedValue(access);
-  await expect(listMembers({})).rejects.toThrow(
-    "Administrator access required.",
-  );
-  expect(http.network).not.toHaveBeenCalled();
-});
+    expect(http.network).not.toHaveBeenCalled();
+  },
+);
 
 it("ignores unknown and repeated query parameters safely", () => {
   expect(

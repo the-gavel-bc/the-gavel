@@ -54,16 +54,19 @@ it("bounds the catalog and binds the cursor to its kind", async () => {
     listAdminTaxonomy({ kind: "tag", cursor: page.nextCursor }),
   ).rejects.toThrow("Invalid taxonomy list request.");
 });
-it("rejects invalid input and authors before querying", async () => {
-  await expect(listAdminTaxonomy({ kind: "unknown" })).rejects.toThrow(
-    "Invalid taxonomy list request.",
-  );
-  mocks.guard.mockResolvedValue(access);
-  await expect(listAdminTaxonomy({})).rejects.toThrow(
-    "Administrator access required.",
-  );
-  expect(http.network).not.toHaveBeenCalled();
-});
+it.each(["author", "editor"])(
+  "rejects invalid input and an %s before querying",
+  async (role) => {
+    await expect(listAdminTaxonomy({ kind: "unknown" })).rejects.toThrow(
+      "Invalid taxonomy list request.",
+    );
+    mocks.guard.mockResolvedValue({ ...access, role });
+    await expect(listAdminTaxonomy({})).rejects.toThrow(
+      "Administrator access required.",
+    );
+    expect(http.network).not.toHaveBeenCalled();
+  },
+);
 it("hides database errors and rejects malformed rows", async () => {
   http.respond({ message: "private SQL" }, 500);
   await expect(listAdminTaxonomy({})).rejects.toThrow(

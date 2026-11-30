@@ -80,28 +80,31 @@ it.each([
   expect(mocks.revalidate).toHaveBeenCalledWith("/dashboard/admin/taxonomy");
 });
 
-it("rejects malformed input and non-administrators before any RPC", async () => {
-  expect(
-    await curateTaxonomyAction({
-      kind: "renameTag",
-      requestId,
-      id,
-      name: "two  spaces",
-    }),
-  ).toEqual({ ok: false, code: "invalid_input" });
-  expect(
-    await curateTaxonomyAction({
-      kind: "mergeTags",
-      requestId,
-      id,
-    } as never),
-  ).toEqual({ ok: false, code: "invalid_input" });
-  mocks.access.mockResolvedValueOnce({ status: "active", role: "author" });
-  expect(
-    await curateTaxonomyAction({ kind: "deleteTag", requestId, id }),
-  ).toEqual({ ok: false, code: "forbidden" });
-  expect(mocks.rpc).not.toHaveBeenCalled();
-});
+it.each(["author", "editor"])(
+  "rejects malformed input and an %s before any RPC",
+  async (role) => {
+    expect(
+      await curateTaxonomyAction({
+        kind: "renameTag",
+        requestId,
+        id,
+        name: "two  spaces",
+      }),
+    ).toEqual({ ok: false, code: "invalid_input" });
+    expect(
+      await curateTaxonomyAction({
+        kind: "mergeTags",
+        requestId,
+        id,
+      } as never),
+    ).toEqual({ ok: false, code: "invalid_input" });
+    mocks.access.mockResolvedValueOnce({ status: "active", role });
+    expect(
+      await curateTaxonomyAction({ kind: "deleteTag", requestId, id }),
+    ).toEqual({ ok: false, code: "forbidden" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  },
+);
 
 it("passes through structured failures and hides transport errors", async () => {
   mocks.rpc.mockResolvedValueOnce({
