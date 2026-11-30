@@ -7,7 +7,8 @@ vi.mock("@/backend/taxonomy/ensure-tag/ensure-tag-actions", () => ({
   ensureTagAction: mocks.ensure,
 }));
 beforeEach(() => {
-  vi.clearAllMocks();
+  // Also clears unused one-time results, so a failed test cannot affect the next.
+  vi.resetAllMocks();
 });
 import { baseDraft } from "@/shared/articles/draft-contract/draft-test-cases";
 import type { DraftInput } from "@/shared/articles/draft-contract/draft-contract";
@@ -194,4 +195,61 @@ it("explains the daily tag cap while allowing an existing choice", async () => {
     screen.getByRole("button", { name: "Remove tag Topic" }),
   ).toBeEnabled();
   expect(mocks.ensure).toHaveBeenCalledTimes(1);
+});
+
+it("keeps focus while saving so Enter retries after a failure", async () => {
+  let resolve!: (value: unknown) => void;
+  mocks.ensure
+    .mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    )
+    .mockResolvedValueOnce({
+      ok: true,
+      id: "new",
+      name: "New tag",
+      slug: "new-tag",
+      created: true,
+    });
+  render(<Form />);
+  const tag = screen.getByLabelText("Add tag");
+  await userEvent.type(tag, "New tag{Enter}");
+  // A disabled field loses focus in browsers, so it must stay enabled.
+  expect(tag).toBeEnabled();
+  expect(tag).toHaveFocus();
+  await userEvent.keyboard("x{Enter}");
+  expect(tag).toHaveValue("New tag");
+  expect(mocks.ensure).toHaveBeenCalledOnce();
+  resolve({ ok: false, code: "unavailable" });
+  expect(await screen.findByRole("alert")).toHaveTextContent(/Unable/);
+  expect(tag).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  expect(
+    await screen.findByRole("button", { name: "Remove tag New tag" }),
+  ).toBeEnabled();
+  expect(tag).toHaveFocus();
+  expect(mocks.ensure).toHaveBeenCalledTimes(2);
+});
+
+it("keeps focus on the Add tag button and ignores presses while saving", async () => {
+  let resolve!: (value: unknown) => void;
+  mocks.ensure.mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  render(<Form />);
+  await userEvent.type(screen.getByLabelText("Add tag"), "New tag");
+  const button = screen.getByRole("button", { name: "Add tag" });
+  await userEvent.click(button);
+  expect(button).toHaveTextContent("Adding tag…");
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  expect(button).toBeEnabled();
+  await userEvent.click(button);
+  expect(mocks.ensure).toHaveBeenCalledOnce();
+  resolve({ ok: false, code: "unavailable" });
+  expect(await screen.findByRole("alert")).toHaveTextContent(/Unable/);
+  expect(button).not.toHaveAttribute("aria-disabled");
+  expect(button).toHaveFocus();
 });

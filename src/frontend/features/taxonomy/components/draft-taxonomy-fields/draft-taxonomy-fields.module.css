@@ -56,3 +56,14 @@
   flex: 1;
   min-width: 0;
 }
+.tagEntry button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+@media (forced-colors: active) {
+  .tagEntry button[aria-disabled="true"] {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
+}

@@ -207,7 +207,9 @@ export function DraftTaxonomyFields({
             id="draft-tag-input"
             list="draft-tag-options"
             value={text}
-            disabled={pending || draft.tagIds.length >= 10}
+            // Disabling a focused field drops its focus, so Enter could not retry.
+            readOnly={pending}
+            disabled={draft.tagIds.length >= 10}
             aria-describedby="draft-tagIds-hint"
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
@@ -223,7 +225,8 @@ export function DraftTaxonomyFields({
           <Button
             variant="secondary"
             type="button"
-            disabled={pending || draft.tagIds.length >= 10}
+            aria-disabled={pending || undefined}
+            disabled={draft.tagIds.length >= 10}
             onClick={() => void addTag()}
           >
             {pending ? "Adding tag…" : "Add tag"}
