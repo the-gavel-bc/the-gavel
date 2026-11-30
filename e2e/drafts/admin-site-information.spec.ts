@@ -89,16 +89,35 @@ test("administrator adds the About image after a refusal, then removes it", asyn
       .png()
       .toBuffer(),
   };
+  const description = page.getByLabel("Image description (alt text)");
+  // Without a description, the button points at the field and opens no picker.
+  let opened = false;
+  page.once("filechooser", () => (opened = true));
+  await page.getByRole("button", { name: "Add image" }).click();
+  await expect(description).toBeFocused();
+  await expect(description).toHaveAccessibleDescription(/Describe the image/);
+  expect(opened).toBe(false);
+  // It sits in the same card style as the form above it.
+  const card = (name: string) =>
+    page
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name }) })
+      .evaluate((form) => {
+        const { backgroundColor, border, borderRadius, padding } =
+          getComputedStyle(form);
+        const { left, width } = form.getBoundingClientRect();
+        return { backgroundColor, border, borderRadius, padding, left, width };
+      });
+  expect(await card("Add image")).toEqual(await card("Save site information"));
+  // A file that still arrives without one is refused the same way.
   await input.setInputFiles(photo);
-  await expect(
-    page.getByText(/Describe the image in the alt text/),
-  ).toBeVisible();
+  await expect(description).toBeFocused();
   // An emptied picker is what lets a browser report the same file again.
   await expect(input).toHaveValue("");
-  await page
-    .getByLabel("Image description (alt text)")
-    .fill(fixture.aboutImageAlt);
-  await input.setInputFiles(photo);
+  await description.fill(fixture.aboutImageAlt);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add image" }).click();
+  await (await chooser).setFiles(photo);
   await expect(page.getByText("Image saved.")).toBeVisible();
 
   await page.reload();

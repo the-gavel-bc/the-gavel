@@ -50,6 +50,34 @@ export const socialUrlPattern = {
     /^https:\/\/(?:www\.)?linkedin\.com\/(?:company|school|showcase|in)\/[A-Za-z0-9._%-]+\/?$/u,
   facebook: /^https:\/\/(?:www\.)?facebook\.com\/[A-Za-z0-9._/-]+$/u,
 } as const;
+/**
+ * Turns what Spotify's Share and Embed buttons copy into the plain page link
+ * that can be saved: a share link, an embed link, or the whole embed code.
+ * Only the link inside the code is read; HTML is never kept. Anything else
+ * comes back trimmed, for the usual check to refuse.
+ */
+export function normalizeSpotifyUrl(value: string): string {
+  const text = value.trim();
+  const link =
+    /^<iframe\s(?:[^>]*\s)?src=(["'])([^"'<>]+)\1[^>]*>(?:\s*<\/iframe>)?$/iu.exec(
+      text,
+    )?.[2] ?? text;
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return text;
+  }
+  if (url.origin !== "https://open.spotify.com" || url.username || url.password)
+    return text;
+  // Drops tracking details, the embed prefix and the language prefix.
+  return (
+    url.origin +
+    url.pathname
+      .replace(/^\/intl-[a-z-]+(?=\/)/iu, "")
+      .replace(/^\/embed(?:-podcast)?(?=\/)/u, "")
+  );
+}
 const social = (kind: keyof typeof socialUrlPattern) =>
   z.string().max(255).regex(socialUrlPattern[kind]).nullable();
 export const siteInformationTransportSchema = z.strictObject({

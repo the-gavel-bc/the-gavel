@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useDraftNavigationGuard } from "@/frontend/components/dashboard/draft-navigation-guard/draft-navigation-guard";
 import { saveSiteInformationAction } from "@/backend/site-information/site-information/site-information-actions";
 import {
+  normalizeSpotifyUrl,
   siteInformationCommandSchema,
   type SiteInformationCommand,
   type SiteInformationResult,
@@ -17,7 +18,8 @@ const fieldMessages: Record<string, string> = {
     "Enter plain text for the mission, up to 5,000 characters. Remove invisible format characters.",
   contactEmail: "Enter a valid contact email address.",
   instagramUrl: "Enter an HTTPS Instagram profile URL.",
-  spotifyUrl: "Enter an HTTPS Spotify URL.",
+  spotifyUrl:
+    "Enter a link that starts with https://open.spotify.com/, or paste Spotify's embed code.",
   linkedinUrl: "Enter an HTTPS LinkedIn profile or organization URL.",
   facebookUrl: "Enter an HTTPS Facebook page URL.",
 };
@@ -102,13 +104,16 @@ export function SiteInformationForm({
   function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (blocked) return;
+    const spotify = normalizeSpotifyUrl(spotifyUrl);
+    // Show the link that will be saved instead of the pasted code.
+    setSpotifyUrl(spotify);
     const command = {
       requestId: crypto.randomUUID(),
       expectedVersion: version,
       mission: mission || null,
       contactEmail: contactEmail || null,
       instagramUrl: instagramUrl || null,
-      spotifyUrl: spotifyUrl || null,
+      spotifyUrl: spotify || null,
       linkedinUrl: linkedinUrl || null,
       facebookUrl: facebookUrl || null,
     };
@@ -182,11 +187,13 @@ export function SiteInformationForm({
       <label>
         Spotify URL
         <input
-          type="url"
+          type="text"
+          inputMode="url"
           {...fields.input("spotifyUrl")}
           value={spotifyUrl}
-          maxLength={255}
-          placeholder="https://open.spotify.com/show/your-show"
+          // Room for embed code; the saved link is at most 255 characters.
+          maxLength={2000}
+          placeholder="Spotify link or embed code"
           disabled={blocked}
           onChange={(e) => {
             setSpotifyUrl(e.target.value);
