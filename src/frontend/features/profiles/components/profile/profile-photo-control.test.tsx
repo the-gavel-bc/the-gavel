@@ -86,3 +86,15 @@ it("reports a failed save", async () => {
     "could not be read",
   );
 });
+
+it("clears a refused file so it can be chosen again", async () => {
+  const { container } = render(
+    <ProfilePhotoControl name="Writer" photoUrl={null} />,
+  );
+  const input = container.querySelector("input[type=file]") as HTMLInputElement;
+  await userEvent.upload(input, file("a.gif", "image/gif"), {
+    applyAccept: false,
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent("JPEG, PNG or WebP");
+  expect(input.value).toBe("");
+});

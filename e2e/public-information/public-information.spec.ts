@@ -2,9 +2,6 @@ import { dbContainer } from "../support/db-container/db-container";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { expectVisibleFocus } from "../support/focus/focus";
-const workdir = process.env.INFORMATION_BROWSER_WORKDIR;
-if (workdir && workdir !== "/private/tmp/gavel-task19-browser")
-  throw new Error("Unexpected information browser project");
 
 test("About and submission navigation work without JavaScript", async ({
   browser,
@@ -40,19 +37,18 @@ test("About and submission navigation work without JavaScript", async ({
   }
 });
 
-// State fixtures never mutate the shared CI/working settings singleton. Only the
-// dedicated one-worker scratch run exercises and restores these synthetic fields.
-if (workdir)
-  test("configured, unset and unsafe public copy stays readable and safe", async ({
-    browser,
-  }, info) => {
+// Changes the one site settings record and restores it, so it runs alone.
+test(
+  "configured, unset and unsafe public copy stays readable and safe",
+  { tag: "@exclusive" },
+  async ({ browser }, info) => {
     const sql = (statement: string) =>
       execFileSync(
         "docker",
         [
           "exec",
           "-i",
-          dbContainer("supabase_db_gavel-task19-browser"),
+          dbContainer(),
           "psql",
           "-U",
           "postgres",
@@ -77,8 +73,8 @@ if (workdir)
     });
     try {
       const page = await context.newPage();
-      if (info.project.name === "mobile")
-        await page.setViewportSize({ width: 320, height: 900 });
+      // The narrowest supported width is where long copy would overflow.
+      await page.setViewportSize({ width: 320, height: 900 });
       update({
         mission: "Synthetic mission.\nNext line.\n\nSecond mission paragraph.",
         submission_instructions:
@@ -147,4 +143,5 @@ if (workdir)
         JSON.parse(sql("select to_jsonb(s) from public.site_information s;")),
       ).toEqual(original);
     }
-  });
+  },
+);

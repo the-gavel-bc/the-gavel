@@ -20,10 +20,24 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "desktop",
+      grepInvert: /@exclusive/,
+      use: { ...devices["Desktop Chrome"] },
+    },
     {
       name: "mobile",
+      grepInvert: /@exclusive/,
       use: { ...devices["iPhone 13"], browserName: "chromium" },
+    },
+    {
+      // Tests that change or count something every other test shares. They
+      // wait for both projects above, then run one at a time.
+      name: "exclusive",
+      grep: /@exclusive/,
+      dependencies: ["desktop", "mobile"],
+      workers: 1,
+      use: { ...devices["Desktop Chrome"] },
     },
   ],
   webServer: {

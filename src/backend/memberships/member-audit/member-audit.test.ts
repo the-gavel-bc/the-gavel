@@ -114,18 +114,21 @@ it("returns validated prior and new roles, including the reactivation action", a
   ]);
 });
 
-it("rejects malformed requests and authors before querying", async () => {
-  for (const input of [{ cursor: "bad" }, { pageSize: 51 }, { raw: true }])
-    await expect(listMemberAudit(input)).rejects.toThrow(
-      "Invalid membership audit request.",
+it.each(["author", "editor"])(
+  "rejects malformed requests and an %s before querying",
+  async (role) => {
+    for (const input of [{ cursor: "bad" }, { pageSize: 51 }, { raw: true }])
+      await expect(listMemberAudit(input)).rejects.toThrow(
+        "Invalid membership audit request.",
+      );
+    expect(mocks.guard).not.toHaveBeenCalled();
+    mocks.guard.mockResolvedValue({ ...access, role });
+    await expect(listMemberAudit({})).rejects.toThrow(
+      "Administrator access required.",
     );
-  expect(mocks.guard).not.toHaveBeenCalled();
-  mocks.guard.mockResolvedValue(access);
-  await expect(listMemberAudit({})).rejects.toThrow(
-    "Administrator access required.",
-  );
-  expect(http.network).not.toHaveBeenCalled();
-});
+    expect(http.network).not.toHaveBeenCalled();
+  },
+);
 
 it("masks database errors and unexpected actions", async () => {
   http.respond({ message: "private audit table" }, 500);

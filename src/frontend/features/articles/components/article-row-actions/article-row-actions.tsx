@@ -26,7 +26,8 @@ const failure = {
   conflict: "This article changed elsewhere. Reload the list.",
   request_conflict: "This request cannot be reused. Reload the list.",
   forbidden: "Your access no longer allows this change.",
-  not_found: "This article is no longer available.",
+  not_found:
+    "This article changed, or you can no longer make this change. Reload the list.",
   media_cleanup_required:
     "This article has media history, so it cannot be permanently deleted yet.",
   cleanup_unavailable:

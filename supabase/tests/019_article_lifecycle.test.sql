@@ -84,7 +84,7 @@ set local role authenticated;
 insert into lifecycle_results values('inactive_publish',pg_temp.publish(1,gen_random_uuid()));
 reset role;
 select is((select result->>'code' from lifecycle_results where label='inactive_publish'),'forbidden',
-  'inactive owner cannot publish');
+  'inactive administrator cannot publish their own article');
 update public.memberships set active=true where user_id='00000000-0000-0000-0000-000000000002';
 
 create temp table original_identity as select slug,owner_profile_id from public.articles
@@ -97,7 +97,7 @@ insert into lifecycle_results values('archive_reuse',pg_temp.archive(2,'80000000
 insert into lifecycle_results values('archive_stale',pg_temp.archive(1,gen_random_uuid()));
 reset role;
 select is((select result->>'status' from lifecycle_results where label='published'),'published',
-  'ready owner draft publishes');
+  'administrator publishes their own ready draft');
 select is((select result->>'version' from lifecycle_results where label='published'),'2','publish advances version once');
 select is((select result->>'replayed' from lifecycle_results where label='publish_retry'),'true',
   'exact publish retry replays');
@@ -124,7 +124,7 @@ insert into lifecycle_results values('archive_retry',pg_temp.archive(2,'80000000
 insert into lifecycle_results values('archive_wrong_status',pg_temp.archive(3,gen_random_uuid()));
 reset role;
 select is((select result->>'status' from lifecycle_results where label='archived'),'archived',
-  'owner archives published article');
+  'administrator archives their own published article');
 select is((select result->>'version' from lifecycle_results where label='archived'),'3','archive advances version once');
 select is((select result->>'replayed' from lifecycle_results where label='archive_retry'),'true',
   'exact archive retry replays');

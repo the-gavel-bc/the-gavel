@@ -43,14 +43,17 @@ it("shows restore only for archived admin detail", async () => {
     screen.queryByRole("link", { name: "Edit article" }),
   ).not.toBeInTheDocument();
 });
-it("does not query admin detail for an author", async () => {
-  mocks.guard.mockResolvedValue({ status: "active", role: "author" });
-  render(await Page({ params: Promise.resolve({ id }) }));
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    "Administrator access required.",
-  );
-  expect(mocks.detail).not.toHaveBeenCalled();
-});
+it.each(["author", "editor"])(
+  "does not query admin detail for an %s",
+  async (role) => {
+    mocks.guard.mockResolvedValue({ status: "active", role });
+    render(await Page({ params: Promise.resolve({ id }) }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Administrator access required.",
+    );
+    expect(mocks.detail).not.toHaveBeenCalled();
+  },
+);
 it("hides missing admin article details", async () => {
   mocks.detail.mockResolvedValueOnce(null);
   await expect(Page({ params: Promise.resolve({ id }) })).rejects.toThrow(

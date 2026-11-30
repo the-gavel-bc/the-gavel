@@ -1,9 +1,10 @@
 begin;
 select no_plan();
--- Every administrator-only function refuses an editor and an author, even when
--- called directly over the API with otherwise plausible arguments. Each
--- feature's own test covers the administrator path; this sweep closes the
--- "no editor denial" gaps recorded in the code reviews (D-22, D-23, D-25).
+-- Administrator-only functions refuse an author and an editor, even when called
+-- directly over the API. Each call names its exact refusal, and the
+-- administrator must get a different answer to the same call. A call that fails
+-- the same way for everyone (a typo, a missing row) therefore fails this test
+-- instead of passing as "refused". Add new administrator-only functions here.
 update auth.users set email='boundary-'||right(id::text,1)||'@bc.edu',email_confirmed_at=now(),
   raw_app_meta_data='{"provider":"google","providers":["google"]}'::jsonb
   where id in ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003',
@@ -11,53 +12,74 @@ update auth.users set email='boundary-'||right(id::text,1)||'@bc.edu',email_conf
 update public.memberships set role='author',active=true where user_id='00000000-0000-0000-0000-000000000002';
 update public.memberships set role='editor',active=true where user_id='00000000-0000-0000-0000-000000000003';
 
--- A write is refused when it raises or returns anything but ok:true.
-create function pg_temp.write_refused(call text) returns boolean language plpgsql as $$
-declare result jsonb;
-begin
-  execute 'select to_jsonb(('||call||'))' into result;
-  return result is null or (result->>'ok') is distinct from 'true';
-exception when others then return true;
-end;
-$$;
--- A read is refused when it raises or returns no rows.
-create function pg_temp.read_refused(call text) returns boolean language plpgsql as $$
-declare n integer;
-begin
-  execute 'select count(*) from '||call||' x' into n;
-  return n = 0;
-exception when others then return true;
-end;
-$$;
-grant execute on function pg_temp.write_refused(text), pg_temp.read_refused(text) to authenticated;
+-- Functions that hide a row with not_found need a real row to tell roles apart.
+insert into public.sections(id,name,slug) values
+  ('91000000-0000-0000-0000-000000000001','Boundary fixture','boundary-fixture');
+insert into public.articles(id,owner_profile_id,section_id,title,slug,status,published_at,archived_at) values
+  ('91000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002',
+    '91000000-0000-0000-0000-000000000001','Boundary archive','boundary-archive','archived',now(),now());
+insert into public.media_assets(id,article_id,uploader_user_id,request_id,object_key,status,
+  byte_size,width,height,sha256,finalized_at) values
+  ('91000000-0000-0000-0000-000000000003','91000000-0000-0000-0000-000000000002',
+    '00000000-0000-0000-0000-000000000002',gen_random_uuid(),'boundary/3.webp','finalized',
+    120,12,8,repeat('a',64),now());
 
-create temp table calls(kind text, label text, call text);
+-- What a caller sees: the SQLSTATE of an error, the row count of a read, or the
+-- result code of a write ("ok", a failure code, "null" or "value").
+create function pg_temp.outcome(kind text, call text) returns text language plpgsql as $$
+declare result jsonb; n integer;
+begin
+  if kind='read' then
+    execute 'select count(*) from '||call||' x' into n;
+    return n||' rows';
+  end if;
+  execute 'select to_jsonb(('||call||'))' into result;
+  return case when result is null then 'null' when result->>'ok'='true' then 'ok'
+    else coalesce(result->>'code','value') end;
+exception when others then return sqlstate;
+end;
+$$;
+grant execute on function pg_temp.outcome(text,text) to authenticated;
+
+create temp table calls(kind text, refusal text, label text primary key, call text);
 grant select on calls to authenticated;
 insert into calls values
-  ('read','site settings','public.get_site_information()'),
-  ('read','homepage curation','public.get_admin_homepage_curation()'),
-  ('read','homepage story library','public.list_homepage_eligible_stories(10,null,null,null)'),
-  ('read','media cleanup status','public.get_media_cleanup_status()'),
-  ('read','article audit','public.list_article_audit_events(10,null,null,null,null)'),
-  ('read','member audit','public.list_membership_audit_events_v2(10,null,null,null)'),
-  ('read','section admin list','public.list_admin_taxonomy(''section'',10,null)'),
-  ('write','save site settings','public.save_site_information(1,gen_random_uuid(),''Mission'',null,null,null,null,null,null)'),
-  ('write','set About image','public.set_site_about_image(''\x524946460000000057454250''::bytea,''Alt'')'),
-  ('write','remove About image','public.remove_site_about_image()'),
-  ('write','save homepage','public.save_homepage_selections(1,gen_random_uuid(),null,''{}''::uuid[],''{}''::uuid[])'),
-  ('write','create section','public.create_taxonomy(''section'',gen_random_uuid(),''Boundary section'',1,null)'),
-  ('write','rename tag','public.rename_tag(gen_random_uuid(),gen_random_uuid(),''Renamed'')'),
-  ('write','merge tags','public.merge_tags(gen_random_uuid(),gen_random_uuid(),gen_random_uuid())'),
-  ('write','delete unused tag','public.delete_unused_tag(gen_random_uuid(),gen_random_uuid())'),
-  ('write','invite staff','public.invite_staff(gen_random_uuid(),''[{"email":"boundary-new@bc.edu","role":"author"}]''::jsonb)'),
-  ('write','change member role','public.change_membership_role(''00000000-0000-0000-0000-000000000002'',1,gen_random_uuid(),''administrator'')'),
-  ('write','deactivate member','public.deactivate_membership(''00000000-0000-0000-0000-000000000002'',1,gen_random_uuid())'),
-  ('write','moderate member profile','public.moderate_member_profile(''00000000-0000-0000-0000-000000000002'',1,gen_random_uuid(),true,true,true)'),
-  ('write','remove a member photo','public.admin_remove_profile_photo((select id from public.profiles where auth_user_id=''00000000-0000-0000-0000-000000000002''))'),
-  ('write','restore archived article','public.restore_article(gen_random_uuid(),1,gen_random_uuid())'),
-  ('write','delete archived article','public.delete_archived_article(gen_random_uuid(),1,gen_random_uuid(),true)');
+  ('read','0 rows','site settings','public.get_site_information()'),
+  ('read','42501','homepage curation','public.get_admin_homepage_curation()'),
+  ('read','42501','homepage story library','public.list_homepage_eligible_stories(10,null,null,null)'),
+  ('read','42501','media cleanup status','public.get_media_cleanup_status()'),
+  ('read','42501','article audit','public.list_article_audit_events(10,null,null,null,null)'),
+  ('read','42501','article title search','public.search_admin_articles(''story'',null,10,null,null)'),
+  ('read','42501','member audit','public.list_membership_audit_events_v2(10,null,null,null)'),
+  ('read','42501','older member audit','public.list_membership_audit_events(10,null,null,null)'),
+  ('read','42501','staff list','public.list_staff(10,null,null,''all'',null,null)'),
+  ('read','42501','staff counts','public.staff_summary()'),
+  ('read','42501','section admin list','public.list_admin_taxonomy(''section'',10,null)'),
+  ('write','null','profile moderation settings','public.get_member_profile_moderation(''00000000-0000-0000-0000-000000000002'')'),
+  ('write','forbidden','save site settings','public.save_site_information(1,gen_random_uuid(),''Mission'',null,null,null,null,null,null)'),
+  ('write','forbidden','set About image','public.set_site_about_image(''\x524946460000000057454250''::bytea,''Alt'')'),
+  ('write','forbidden','remove About image','public.remove_site_about_image()'),
+  ('write','forbidden','save homepage','public.save_homepage_selections(1,gen_random_uuid(),null,''{}''::uuid[],''{}''::uuid[])'),
+  ('write','forbidden','create section','public.create_taxonomy(''section'',gen_random_uuid(),''Boundary section'',1,null)'),
+  ('write','forbidden','update section','public.update_section_taxonomy(gen_random_uuid(),1,gen_random_uuid(),''News'',1,true)'),
+  ('write','forbidden','update category','public.update_category_taxonomy(gen_random_uuid(),1,gen_random_uuid(),''News'',1,true)'),
+  ('write','forbidden','delete section','public.delete_taxonomy(''section'',gen_random_uuid(),gen_random_uuid())'),
+  ('write','forbidden','rename tag','public.rename_tag(gen_random_uuid(),gen_random_uuid(),''Renamed'')'),
+  ('write','forbidden','merge tags','public.merge_tags(gen_random_uuid(),gen_random_uuid(),gen_random_uuid())'),
+  ('write','forbidden','delete unused tag','public.delete_unused_tag(gen_random_uuid(),gen_random_uuid())'),
+  ('write','forbidden','invite staff','public.invite_staff(gen_random_uuid(),''[{"email":"boundary-new@bc.edu","role":"author"}]''::jsonb)'),
+  ('write','forbidden','change listed role','public.change_invitation_role(gen_random_uuid(),1,gen_random_uuid(),''administrator'')'),
+  ('write','forbidden','remove listed person','public.remove_invitation(gen_random_uuid(),1,gen_random_uuid())'),
+  ('write','forbidden','approve member','public.approve_membership(''00000000-0000-0000-0000-000000000003'',gen_random_uuid(),''administrator'',''Name'',1)'),
+  ('write','forbidden','change member role','public.change_membership_role(''00000000-0000-0000-0000-000000000002'',1,gen_random_uuid(),''administrator'')'),
+  ('write','forbidden','deactivate member','public.deactivate_membership(''00000000-0000-0000-0000-000000000002'',1,gen_random_uuid())'),
+  ('write','forbidden','moderate member profile','public.moderate_member_profile(''00000000-0000-0000-0000-000000000002'',1,gen_random_uuid(),true,true,true)'),
+  ('write','not_found','remove a member photo','public.admin_remove_profile_photo(''10000000-0000-0000-0000-000000000002'')'),
+  ('write','not_found','purge image','public.purge_article_image(''91000000-0000-0000-0000-000000000002'',''91000000-0000-0000-0000-000000000003'')'),
+  ('write','not_found','restore archived article','public.restore_article(''91000000-0000-0000-0000-000000000002'',1,gen_random_uuid())'),
+  ('write','forbidden','delete archived article','public.delete_archived_article(gen_random_uuid(),1,gen_random_uuid(),true)');
 
-create temp table seen(role text, label text, refused boolean);
+create temp table seen(role text, label text, outcome text);
 grant insert on seen to authenticated;
 create function pg_temp.sweep(who text, role_name text) returns void language plpgsql as $$
 declare c record;
@@ -65,8 +87,7 @@ begin
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000'||who,true);
   set local role authenticated;
   for c in select * from calls loop
-    insert into seen values(role_name, c.label,
-      case c.kind when 'read' then pg_temp.read_refused(c.call) else pg_temp.write_refused(c.call) end);
+    insert into seen values(role_name, c.label, pg_temp.outcome(c.kind,c.call));
   end loop;
   reset role;
 end;
@@ -74,32 +95,23 @@ $$;
 select pg_temp.sweep('2','author');
 select pg_temp.sweep('3','editor');
 
-select is((select string_agg(role||': '||label, ', ' order by role,label) from seen where not refused),
-  null,'authors and editors are refused by every administrator-only function');
+select is((select string_agg(s.role||' '||label||': '||s.outcome||', expected '||c.refusal, '; ' order by s.role,label)
+  from seen s join calls c using(label) where s.outcome is distinct from c.refusal),
+  null,'authors and editors get the exact refusal from every swept function');
 select is((select count(*)::int from seen),(select 2*count(*)::int from calls),'every call was swept for both roles');
 -- Nothing changed underneath.
 select is((select role::text from public.memberships where user_id='00000000-0000-0000-0000-000000000002'),'author','no role escalation');
+select is((select role::text from public.memberships where user_id='00000000-0000-0000-0000-000000000003'),'editor','no self approval');
 select ok((select active from public.memberships where user_id='00000000-0000-0000-0000-000000000002'),'no deactivation');
 select is((select count(*)::int from public.sections where name='Boundary section'),0,'no section created');
 select is((select count(*)::int from private.membership_invitations where email='boundary-new@bc.edu'),0,'no invitation created');
--- Guard against a vacuous sweep: every call resolves to a real function
--- with valid arguments (as the administrator), and the helpers can say "allowed".
-create function pg_temp.call_state(call text) returns text language plpgsql as $$
-begin
-  execute 'select ('||call||') is null';
-  return 'ok';
-exception when others then return sqlstate;
-end;
-$$;
-grant execute on function pg_temp.call_state(text) to authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
-set local role authenticated;
-select is((select string_agg(label||' '||pg_temp.call_state(case kind when 'read' then '(select count(*) from '||call||' x)' else call end), ', ')
-  from calls where pg_temp.call_state(case kind when 'read' then '(select count(*) from '||call||' x)' else call end)
-    in ('42883','42601','42703','42P01','22P02')),
-  null,'every swept call names a real function with valid arguments');
-select ok(not pg_temp.read_refused('public.get_site_information()'),'the read helper reports an allowed read');
-select ok(not pg_temp.write_refused('public.remove_site_about_image()'),'the write helper reports an allowed write');
-reset role;
+select is((select status::text from public.media_assets where id='91000000-0000-0000-0000-000000000003'),'finalized','no image purged');
+
+-- The administrator runs last because these calls really make changes.
+select pg_temp.sweep('4','administrator');
+select is((select string_agg(label||': '||s.outcome, '; ' order by label)
+  from seen s join calls c using(label) where s.role='administrator'
+    and (s.outcome=c.refusal or s.outcome in ('42501','42883','42601','42703','42P01','22P02'))),
+  null,'the administrator gets a different answer to every swept call');
 select * from finish();
 rollback;

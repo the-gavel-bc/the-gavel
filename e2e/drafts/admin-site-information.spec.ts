@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 import { draftListFixture } from "../support/draft-list-fixture/draft-list-fixture";
 import { setLocalSession } from "../support/local-supabase/local-supabase";
 test.describe.configure({ mode: "serial" });
@@ -62,4 +63,51 @@ test("administrator can open settings and authors cannot", async ({
     "content",
     /noindex/,
   );
+});
+
+// Runs through the real API, whose sessions reject a DELETE without WHERE;
+// the database tests connect without that guard.
+test("administrator adds the About image after a refusal, then removes it", async ({
+  context,
+  page,
+}, info) => {
+  test.skip(
+    info.project.name !== "desktop",
+    "Both projects share one About image.",
+  );
+  await setLocalSession(context, fixture.users.admin);
+  await page.goto("/dashboard/admin/site");
+  // Never replace an image this test did not add.
+  await expect(page.getByRole("button", { name: "Add image" })).toBeVisible();
+  const input = page.getByLabel("About page image file");
+  const photo = {
+    name: "staff.png",
+    mimeType: "image/png",
+    buffer: await sharp({
+      create: { width: 900, height: 600, channels: 3, background: "#bd222c" },
+    })
+      .png()
+      .toBuffer(),
+  };
+  await input.setInputFiles(photo);
+  await expect(
+    page.getByText(/Describe the image in the alt text/),
+  ).toBeVisible();
+  // An emptied picker is what lets a browser report the same file again.
+  await expect(input).toHaveValue("");
+  await page
+    .getByLabel("Image description (alt text)")
+    .fill(fixture.aboutImageAlt);
+  await input.setInputFiles(photo);
+  await expect(page.getByText("Image saved.")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Remove image" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Remove image", exact: true })
+    .click();
+  await expect(page.getByText("Image removed.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Add image" })).toBeVisible();
 });

@@ -55,28 +55,31 @@ it("sends only allowlisted approval fields through the user-scoped RPC", async (
   expect(mocks.revalidate).toHaveBeenCalledWith("/dashboard/admin/members");
 });
 
-it("blocks authors, pending users, and forged commands before the RPC", async () => {
-  mocks.access.mockResolvedValue({ status: "active", role: "author" });
-  expect(await manageMembershipAction(approve)).toEqual({
-    ok: false,
-    code: "forbidden",
-  });
-  mocks.access.mockResolvedValue({ status: "pending" });
-  expect(await manageMembershipAction(approve)).toEqual({
-    ok: false,
-    code: "forbidden",
-  });
-  expect(
-    await manageMembershipAction({
-      ...approve,
-      actorUserId: targetUserId,
-    } as never),
-  ).toEqual({
-    ok: false,
-    code: "invalid_input",
-  });
-  expect(mocks.rpc).not.toHaveBeenCalled();
-});
+it.each(["author", "editor"])(
+  "blocks an %s, pending users, and forged commands before the RPC",
+  async (role) => {
+    mocks.access.mockResolvedValue({ status: "active", role });
+    expect(await manageMembershipAction(approve)).toEqual({
+      ok: false,
+      code: "forbidden",
+    });
+    mocks.access.mockResolvedValue({ status: "pending" });
+    expect(await manageMembershipAction(approve)).toEqual({
+      ok: false,
+      code: "forbidden",
+    });
+    expect(
+      await manageMembershipAction({
+        ...approve,
+        actorUserId: targetUserId,
+      } as never),
+    ).toEqual({
+      ok: false,
+      code: "invalid_input",
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  },
+);
 
 it("keeps a safe uncertain result for transport or malformed database responses", async () => {
   mocks.rpc.mockResolvedValueOnce({

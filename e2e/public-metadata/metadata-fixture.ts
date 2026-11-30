@@ -4,13 +4,7 @@ import { execFileSync } from "node:child_process";
 import { createHash, createHmac } from "node:crypto";
 import sharp from "sharp";
 import type { BrowserContext } from "@playwright/test";
-const workdir = process.env.METADATA_BROWSER_WORKDIR;
-if (workdir && workdir !== "/private/tmp/gavel-task20-browser")
-  throw new Error("Unexpected metadata browser project");
-const container = dbContainer(
-  workdir ? "supabase_db_gavel-task20-browser" : undefined,
-);
-export const scratch = Boolean(workdir);
+const container = dbContainer();
 export function sql(statement: string) {
   return execFileSync(
     "docker",
@@ -32,18 +26,10 @@ export function sql(statement: string) {
 }
 const local = () =>
   JSON.parse(
-    execFileSync(
-      "pnpm",
-      [
-        "exec",
-        "supabase",
-        "status",
-        ...(workdir ? ["--workdir", workdir] : []),
-        "-o",
-        "json",
-      ],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-    ),
+    execFileSync("pnpm", ["exec", "supabase", "status", "-o", "json"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }),
   );
 export async function createFixture(project: string) {
   const prefix = `metadata-${project}`;

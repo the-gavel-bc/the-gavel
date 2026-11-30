@@ -35,5 +35,11 @@ select is((select count(*)::int from public.get_public_site_about_image_meta()),
 reset role;
 select is((select count(*)::int from public.audit_events where action='site_information.image_changed'
   and actor_user_id='00000000-0000-0000-0000-000000000004'),3,'set, replace and one real removal are audited');
+-- API sessions load safeupdate, which rejects a DELETE without WHERE. These
+-- tests connect without it (and may not load it), so check the source.
+select is((select string_agg(n.nspname||'.'||p.proname,', ') from pg_proc p
+  join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname in ('public','private') and p.prosrc ~* 'delete\s+from\s+[a-z_.]+\s*;'),
+  null,'no function deletes without a WHERE clause');
 select * from finish();
 rollback;

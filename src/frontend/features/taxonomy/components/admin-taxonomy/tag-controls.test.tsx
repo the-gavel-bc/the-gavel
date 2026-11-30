@@ -142,3 +142,27 @@ it("reports a failed first category without hiding the created section", async (
   expect(await screen.findByRole("alert")).toBeVisible();
   expect(screen.getByText('Section "Features" created.')).toBeVisible();
 });
+
+it("never repeats a navigation order when creating several in a row", async () => {
+  // nextOrder stays at 5: the refreshed page has not arrived yet.
+  render(<CreateTaxonomyForm kind="section" sections={[]} nextOrder={5} />);
+  const name = screen.getByLabelText("New section name");
+  const order = screen.getByLabelText("Navigation order");
+  const create = async (value: string) => {
+    await userEvent.type(name, value);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create section" }),
+    );
+    await screen.findByText(`Section "${value}" created.`);
+  };
+  await create("One");
+  await create("Two");
+  await userEvent.clear(order);
+  await userEvent.type(order, "2");
+  // A typed lower order must not lead back to one already in use.
+  await create("Between");
+  expect(
+    mocks.action.mock.calls.map(([command]) => command.navigationOrder),
+  ).toEqual([5, 6, 2]);
+  expect(order).toHaveValue(7);
+});

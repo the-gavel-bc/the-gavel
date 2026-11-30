@@ -46,7 +46,7 @@ insert into outcomes values('inactive_section',pg_temp.save_published(2,gen_rand
 insert into outcomes values('inactive_category',pg_temp.save_published(2,gen_random_uuid(),
   '{"categoryIds":["30000000-0000-0000-0000-000000000053"]}'));
 reset role;
-select is((select result->>'ok' from outcomes where label='owner'),'true','owner edits published article');
+select is((select result->>'ok' from outcomes where label='owner'),'true','administrator edits their own published article');
 select is((select result->>'version' from outcomes where label='owner'),'2','changed edit advances one version');
 select is((select result->>'replayed' from outcomes where label='retry'),'true','exact retry replays');
 select is((select result->>'code' from outcomes where label='reuse'),'request_conflict','different payload cannot reuse request ID');

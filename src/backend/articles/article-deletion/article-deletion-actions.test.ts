@@ -23,14 +23,17 @@ const command = {
 };
 describe("deletion action", () => {
   beforeEach(() => vi.clearAllMocks());
-  it("rejects an author before touching the database", async () => {
-    m.access.mockResolvedValue({ status: "active", role: "author" });
-    expect(await deleteArticleAction(command)).toEqual({
-      ok: false,
-      code: "forbidden",
-    });
-    expect(m.rpc).not.toHaveBeenCalled();
-  });
+  it.each(["author", "editor"])(
+    "rejects an %s before touching the database",
+    async (role) => {
+      m.access.mockResolvedValue({ status: "active", role });
+      expect(await deleteArticleAction(command)).toEqual({
+        ok: false,
+        code: "forbidden",
+      });
+      expect(m.rpc).not.toHaveBeenCalled();
+    },
+  );
   it("validates a successful administrator response", async () => {
     m.access.mockResolvedValue({ status: "active", role: "administrator" });
     m.rpc.mockResolvedValue({

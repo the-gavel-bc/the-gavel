@@ -1,9 +1,5 @@
-export function dbContainer(scratchContainer?: string): string {
-  // Dedicated scratch fixtures must keep their fixed database and API paired.
-  const container =
-    scratchContainer ??
-    process.env.GAVEL_DB_CONTAINER ??
-    "supabase_db_the-gavel";
+export function dbContainer(): string {
+  const container = process.env.GAVEL_DB_CONTAINER ?? "supabase_db_the-gavel";
   if (!/^supabase_db_[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(container))
     throw new Error("Expected a local Supabase database container name.");
   return container;

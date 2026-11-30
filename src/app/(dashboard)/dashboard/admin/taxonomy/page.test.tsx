@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ guard: vi.fn(), list: vi.fn() }));
 vi.mock("@/backend/auth/access/access", () => ({
@@ -16,7 +17,7 @@ vi.mock(
 );
 vi.mock(
   "@/frontend/features/taxonomy/components/admin-taxonomy/create-taxonomy-form",
-  () => ({ CreateTaxonomyForm: () => null }),
+  () => ({ CreateTaxonomyForm: () => <input aria-label="Typed" /> }),
 );
 vi.mock(
   "@/frontend/features/taxonomy/components/admin-taxonomy/taxonomy-controls",
@@ -58,4 +59,13 @@ it("lets an administrator read the catalog", async () => {
   render(await Page({ searchParams: Promise.resolve({}) }));
   expect(mocks.list).toHaveBeenCalledOnce();
   expect(screen.getByText("No items in this catalog.")).toBeVisible();
+});
+
+it("starts a new create form when the tab changes", async () => {
+  const { rerender } = render(
+    await Page({ searchParams: Promise.resolve({}) }),
+  );
+  await userEvent.type(screen.getByLabelText("Typed"), "Sports");
+  rerender(await Page({ searchParams: Promise.resolve({ kind: "category" }) }));
+  expect(screen.getByLabelText("Typed")).toHaveValue("");
 });
