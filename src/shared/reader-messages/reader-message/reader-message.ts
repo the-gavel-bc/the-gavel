@@ -13,6 +13,18 @@ export const readerMessageKindLabels: Record<ReaderMessageKind, string> = {
   correction: "Correction request",
 };
 
+const day = 24 * 60 * 60 * 1000;
+// When the daily cleanup may delete a message. The database decides
+// (delete_expired_reader_messages); these must match its 90 and 365 days.
+export function readerMessageDeletesAt(
+  createdAt: string,
+  closedAt: string | null,
+): Date {
+  return closedAt
+    ? new Date(Date.parse(closedAt) + 90 * day)
+    : new Date(Date.parse(createdAt) + 365 * day);
+}
+
 const version = z.number().int().min(1).max(2147483647);
 const target = {
   id: z.custom<string>(isDraftUuid),

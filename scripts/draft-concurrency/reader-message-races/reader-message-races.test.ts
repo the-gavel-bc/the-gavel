@@ -134,3 +134,59 @@ it("refuses a change when the caller's access is removed while it waits", async 
     expect(await stored(observer)).toBe(1);
   });
 });
+
+const cleanup = "public.delete_expired_reader_messages(1000)";
+// Closed long enough ago to delete. Once reopened, it is kept until a year
+// after it arrived.
+async function seedExpired(observer: DatabaseSession) {
+  const id = await seed(observer);
+  await observer.execute(
+    `update private.reader_messages set created_at=now()-interval '100 days',closed_at=now()-interval '91 days' where id='${id}';`,
+  );
+  return id;
+}
+
+it("skips a message that staff are reopening, then keeps it", async () => {
+  await withInbox(async ({ observer, a, b }) => {
+    const id = await seedExpired(observer);
+    await beginAsAdmin(a);
+    expect(await a.json(setClosed(id, 1, false))).toMatchObject({ ok: true });
+    // Returns at once: it does not wait for the staff change.
+    await beginAsServer(b);
+    expect(await b.json(cleanup)).toEqual({ ok: true, deleted: 0 });
+    await b.execute("commit;");
+    await a.execute("commit;");
+    await beginAsServer(b);
+    expect(await b.json(cleanup)).toEqual({ ok: true, deleted: 0 });
+    await b.execute("commit;");
+    expect(await stored(observer)).toBe(1);
+  });
+});
+
+it("tells staff a message is gone when cleanup comes first", async () => {
+  await withInbox(async ({ observer, a, b }) => {
+    const id = await seedExpired(observer);
+    await beginAsServer(a);
+    expect(await a.json(cleanup)).toEqual({ ok: true, deleted: 1 });
+    await beginAsAdmin(b);
+    const waiting = b.json(setClosed(id, 1, false));
+    await waitForLock(observer, b);
+    await a.execute("commit;");
+    expect(await waiting).toEqual({ ok: false, code: "not_found" });
+    await b.execute("commit;");
+    expect(await stored(observer)).toBe(0);
+  });
+});
+
+it("lets only one of two cleanups at once delete a message", async () => {
+  await withInbox(async ({ observer, a, b }) => {
+    await seedExpired(observer);
+    await beginAsServer(a);
+    expect(await a.json(cleanup)).toEqual({ ok: true, deleted: 1 });
+    await beginAsServer(b);
+    expect(await b.json(cleanup)).toEqual({ ok: true, deleted: 0 });
+    await b.execute("commit;");
+    await a.execute("commit;");
+    expect(await stored(observer)).toBe(0);
+  });
+});

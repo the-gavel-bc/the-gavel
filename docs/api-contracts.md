@@ -371,7 +371,7 @@ The service-only `sweep_orphan_guest_credits` RPC deletes up to 100 qualifying 3
 
 ## Reader messages
 
-The staff inbox uses the functions below. Submitting from the site and automatic deletion are planned ([plan](superpowers/plans/2026-11-30-reader-inbox.md), [ADR 0017](decisions/0017-reader-message-submission.md)).
+The staff inbox and daily cleanup use the functions below. Submitting from the site is planned ([plan](superpowers/plans/2026-11-30-reader-inbox.md), [ADR 0017](decisions/0017-reader-message-submission.md)).
 
 `submit_reader_message(request_id, kind, name, email, subject, body)` can be run only by `service_role`. `kind` is `letter`, `question` or `correction`. The name is at most 120 characters, the subject 160 and the message 5,000. The email follows `private.is_valid_contact_email`. Text must already be trimmed with `\n` line endings. Control and bidirectional characters are refused, and only the message may contain line breaks or tabs. A new message returns `{ok, replayed: false}`. The same request ID with the same content returns `replayed: true`, even at a cap; different content returns `request_conflict`. Other failures are `invalid_input`, `rate_limited` (more than 5 in any minute or 20 in any day, across all readers) and `retryable` (the two-second lock wait ran out). None of them stores anything. Once a message is deleted, its request ID can be used again.
 
@@ -385,8 +385,12 @@ Signed-in editors and administrators with an eligible identity, active membershi
 | `set_reader_message_closed(id, version, closed)`            | Closes or reopens. Asking for its current state succeeds with `changed: false`, whatever the version, so a lost reply can be retried. Otherwise an old version is a `conflict`. Reopening clears the closing time. |
 | `delete_reader_message(id, version)`                        | Administrators only, and permanent. Returns `conflict` for an old version. Repeating a successful deletion returns `not_found`.                                                                                    |
 
+**Automatic deletion.** Only `service_role` can run `delete_expired_reader_messages(limit)`, with a limit of 1 to 1,000; anything else raises `22023`. It deletes messages past their [deletion date](data-model.md#reader-messages), earliest arrival first, and returns `{ok, deleted}`. It skips messages that staff are changing until the next run. If it deletes a message first, a waiting staff change gets `not_found`. Running it again is safe. `GET /api/internal/reader-message-cleanup` runs one batch of 1,000 and returns the same result. It uses the same production-only `CRON_SECRET` check as the other scheduled jobs. A failed or unexpected reply is a 503 `{ok: false}`. Responses never include message details.
+
 **Dashboard.** `/dashboard/inbox` lists open messages, or closed ones with `?state=closed`, 20 at a time. An opaque `cursor` works only for the list it came from. `/dashboard/inbox/[id]` shows one message. Authors are sent to `/dashboard`, and a missing message is a real 404. The open count in the navigation loads separately. If it fails, it is hidden and nothing else is affected.
 
 `setReaderMessageClosedAction` and `deleteReaderMessageAction` accept only the message ID and version, plus the new state when closing or reopening. They check the role, call the function as the signed-in member, then refresh the dashboard, including the count. A reply that is missing or unexpected becomes `unavailable`. Both are safe to repeat with the same input, so the same button is the retry. A `conflict` offers a reload.
+
+Each message shows the date it can be deleted automatically. If reopening would make that date earlier, staff see the new date and must confirm first. If it has already passed, they are told the message could be deleted at the next daily cleanup. The database sets these rules; `readerMessageDeletesAt` uses the same 90 and 365 days to show the date.
 
 Everything a reader typed is shown as plain text. **Reply by email** is the only link. It opens the staff member's own email app, so nothing is sent by the site. Page titles never include a reader's subject.
