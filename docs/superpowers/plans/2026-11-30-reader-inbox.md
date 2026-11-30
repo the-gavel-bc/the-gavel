@@ -1,6 +1,6 @@
 # Plan: reader contact form and dashboard inbox
 
-Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slices 1 (database) and 2 (dashboard inbox) are live. Slice 3 (automatic deletion) is merged and its migration is live, but its first production run is not confirmed. Slice 4 (public form) is built but not launched. The owner has approved the wording and confirmed the contact email. An answer on Boston College rules and the rest of the [launch checklist](#launch-checklist) are still needed.
+Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slices 1 (database) and 2 (dashboard inbox) are live. Slice 3 (automatic deletion) is merged and its migration is live, but its first production run is not confirmed. Slice 4 (public form) is built but not launched. The owner has approved the wording and confirmed the contact email, the Boston College rules and that staff know to check the inbox. The rest of the [launch checklist](#launch-checklist) is still needed.
 
 ## Goal
 
@@ -89,9 +89,9 @@ Merging slice 4 opens the form to readers. Do not merge it until all of these ar
 - [x] The owner approved the Letter to the Editor wording as drafted in `reader-message-notices.tsx`, with no extra letter rules (2026-11-30).
 - [x] The owner approved the deletion times: 90 days after closing, or one year after arrival while open (2026-11-30).
 - [x] The owner approved the rest of the privacy notice as drafted in `reader-message-notices.tsx` (2026-11-30).
-- [ ] The newsroom has confirmed any Boston College privacy or records rules, including for the deletion times.
+- [x] The owner confirmed that any Boston College privacy or records rules have been checked, including for the deletion times (2026-11-30).
 - [x] The owner confirmed that the contact email on the live site is correct and that staff check it regularly (2026-11-30).
-- [ ] Staff know to check the Reader inbox, because the site sends no email alerts.
+- [x] The owner confirmed that staff know to check the Reader inbox, because the site sends no email alerts (2026-11-30).
 - [ ] The Vercel Firewall rule for `POST /letters/how-to-submit` is on, after a trial in log mode.
 - [ ] Someone has tested the form with a screen reader.
 

@@ -1,8 +1,8 @@
 import styles from "./reader-message-form.module.css";
 
-// The owner approved this wording on 2026-11-30, so ask before changing it. Any
-// Boston College privacy and records rules must still be confirmed before the
-// form launches. Keep the times in step with delete_expired_reader_messages.
+// The owner approved this wording and confirmed the Boston College privacy and
+// records rules on 2026-11-30, so ask before changing it. Keep the times in
+// step with delete_expired_reader_messages.
 export function ReaderMessageNotices() {
   return (
     <div className={styles.notices}>
