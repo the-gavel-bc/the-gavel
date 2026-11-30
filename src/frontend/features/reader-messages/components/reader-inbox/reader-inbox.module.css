@@ -1,0 +1,100 @@
+.inbox {
+  display: grid;
+  gap: var(--space-4);
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.tabs a,
+.read {
+  align-items: center;
+  background: var(--color-paper);
+  border: 1px solid var(--dash-line);
+  border-radius: 999px;
+  color: var(--dash-ink);
+  display: inline-flex;
+  font-weight: 600;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  text-decoration: none;
+}
+.tabs a:hover,
+.read:hover {
+  background: var(--dash-soft);
+}
+.tabs a[aria-current="page"] {
+  background: var(--dash-accent);
+  border-color: var(--dash-accent);
+  color: var(--color-paper);
+}
+.rows {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  align-items: center;
+  background: var(--color-paper);
+  border: 1px solid var(--dash-line);
+  border-radius: 12px;
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+  padding: var(--space-4) var(--space-6);
+}
+.row h2 {
+  grid-column: 1;
+  margin: 0;
+}
+.meta {
+  align-items: center;
+  color: var(--dash-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.9375rem;
+  gap: var(--space-2) var(--space-4);
+  grid-column: 1;
+  margin: 0;
+}
+.kind {
+  background: var(--dash-status-info-bg);
+  border-radius: 999px;
+  color: var(--dash-status-info-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+}
+.read {
+  border-color: var(--dash-accent);
+  color: var(--dash-accent);
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.empty {
+  background: var(--color-paper);
+  border: 1px dashed var(--dash-field);
+  border-radius: 12px;
+  color: var(--dash-muted);
+  margin: 0;
+  padding: var(--space-6);
+  text-align: center;
+}
+.newest {
+  margin: 0;
+}
+@media (max-width: 38rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+  .read {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+  }
+}
