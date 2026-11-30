@@ -781,6 +781,10 @@ export type Database = {
         Args: { p_asset_id: string };
         Returns: Json;
       };
+      count_open_reader_messages: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       create_article_draft: {
         Args: { p_draft: Json; p_request_id: string };
         Returns: Json;
@@ -821,6 +825,10 @@ export type Database = {
           p_expected_version: number;
           p_request_id: string;
         };
+        Returns: Json;
+      };
+      delete_reader_message: {
+        Args: { p_expected_version: number; p_id: string };
         Returns: Json;
       };
       delete_taxonomy: {
@@ -928,6 +936,20 @@ export type Database = {
       get_public_site_navigation: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
+      };
+      get_reader_message: {
+        Args: { p_id: string };
+        Returns: {
+          body: string;
+          closed_at: string;
+          created_at: string;
+          edit_version: number;
+          id: string;
+          kind: string;
+          sender_email: string;
+          sender_name: string;
+          subject: string;
+        }[];
       };
       get_site_information: {
         Args: Record<PropertyKey, never>;
@@ -1049,6 +1071,22 @@ export type Database = {
           p_limit: number;
         };
         Returns: Json;
+      };
+      list_reader_messages: {
+        Args: {
+          p_before_at?: string;
+          p_before_id?: string;
+          p_closed: boolean;
+          p_limit?: number;
+        };
+        Returns: {
+          closed_at: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          sender_name: string;
+          subject: string;
+        }[];
       };
       list_review_articles: {
         Args: Record<PropertyKey, never>;
@@ -1271,6 +1309,10 @@ export type Database = {
         Returns: Json;
       };
       set_own_profile_photo: { Args: { p_bytes: string }; Returns: Json };
+      set_reader_message_closed: {
+        Args: { p_closed: boolean; p_expected_version: number; p_id: string };
+        Returns: Json;
+      };
       set_site_about_image: {
         Args: { p_alt: string; p_bytes: string };
         Returns: Json;
@@ -1294,6 +1336,17 @@ export type Database = {
           p_article_id: string;
           p_expected_version: number;
           p_request_id: string;
+        };
+        Returns: Json;
+      };
+      submit_reader_message: {
+        Args: {
+          p_body: string;
+          p_email: string;
+          p_kind: string;
+          p_name: string;
+          p_request_id: string;
+          p_subject: string;
         };
         Returns: Json;
       };

@@ -61,12 +61,13 @@ Browser security headers ship with the application (see [security](security-and-
 
 ## Hosted migration state
 
-| Item                                          | State                                            | Verified by                       |
-| --------------------------------------------- | ------------------------------------------------ | --------------------------------- |
-| Last applied hosted migration                 | `20261128060000` (per [STATUS.md](../STATUS.md)) | Owner's `supabase db push` output |
-| `20261129010000_remove_about_image_where.sql` | Not yet applied                                  | [TODO: owner]                     |
+| Item                                 | State                                            | Verified by                                   |
+| ------------------------------------ | ------------------------------------------------ | --------------------------------------------- |
+| Last applied hosted migration        | `20261129010000` (per [STATUS.md](../STATUS.md)) | Owner's `supabase db push` output, 2026-11-30 |
+| `20261130010000_reader_messages.sql` | Not yet applied                                  | [TODO: owner]                                 |
+| `20261130020000_reader_inbox.sql`    | Not yet applied                                  | [TODO: owner]                                 |
 
-Apply the pending migration with `pnpm supabase db push --dry-run`, then `pnpm supabase db push`, before or together with the deploy that needs it.
+Apply the pending migrations after they are reviewed and merged, with `pnpm supabase db push --dry-run`, then `pnpm supabase db push`, before or together with the deploy that needs them. No deployed code uses the reader message functions yet.
 
 ## Release checklist
 
