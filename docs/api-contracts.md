@@ -383,7 +383,7 @@ The result is one of three states:
 - `editing`: this attempt saved nothing. The form keeps the reader's text and shows field errors or a `problem`: `invalid`, `trap`, `rate_limited`, `busy`, `already_used` or `failed`. `already_used` follows a `request_conflict` and gives the form a new request ID, so the reader can choose to send the new message.
 - `unconfirmed`: the reply was lost or not recognized, so the message may have been saved. The form locks it, and **Try again** sends the same ID and content with `retry=1`. A `busy` or `failed` retry stays locked, because neither shows whether the first attempt was saved. `rate_limited` unlocks the form, because the database looks for a saved copy before it checks its limits.
 
-With JavaScript, the browser checks the fields before sending, and a lost connection becomes `unconfirmed`. Every page load creates a request ID. Server logs never include anything a reader typed. The page shows the contact email if one is set.
+With JavaScript, the browser checks the fields before sending, and a lost connection or a firewall 429 becomes `unconfirmed`. Its message says to wait 10 minutes if this keeps happening. Without JavaScript, the browser shows Vercel's own 429 page instead of the form. Every page load creates a request ID. Server logs never include anything a reader typed. The page shows the contact email if one is set.
 
 Signed-in editors and administrators with an eligible identity, active membership and active profile can run the other functions. Reads raise `42501` for anyone else, before looking up a message. Writes return `forbidden`.
 

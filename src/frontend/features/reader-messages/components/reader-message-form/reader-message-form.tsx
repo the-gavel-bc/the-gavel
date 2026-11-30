@@ -163,7 +163,8 @@ export function ReaderMessageForm({
             <p>
               It may have been saved. Select <strong>Try again</strong> to send
               exactly the same message. If it was already saved, it will not be
-              sent twice.
+              sent twice. If this keeps happening, wait 10 minutes before you
+              try again.
             </p>
           </div>
         ) : (

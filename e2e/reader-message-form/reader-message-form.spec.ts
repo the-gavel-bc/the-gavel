@@ -180,3 +180,36 @@ test(
     expect(stored()).toEqual([saved("Autofilled")]);
   },
 );
+
+test(
+  "a firewall block keeps the message, and a later retry sends it once",
+  { tag: "@exclusive" },
+  async ({ page }) => {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await fillIn(page, "Blocked");
+    let blocked = true;
+    // Vercel answers before the site does, so the request never reaches it.
+    await page.route(`**${path}`, (route) =>
+      route.request().method() === "POST" && blocked
+        ? route.fulfill({
+            status: 429,
+            contentType: "text/plain",
+            body: "Too Many Requests",
+          })
+        : route.continue(),
+    );
+    await send(page).click();
+    const retry = page.getByRole("button", { name: "Try again" });
+    await expect(retry).toBeVisible();
+    await expect(page.getByText(/wait 10 minutes/)).toBeVisible();
+    await expect(page.getByText("Line one.")).toBeVisible();
+    await retry.click();
+    await expect(page.getByText("Sending your message…")).toHaveCount(0);
+    await expect(retry).toBeVisible();
+    expect(stored()).toEqual([]);
+    blocked = false;
+    await retry.click();
+    await expect(page.getByText("Message sent")).toBeVisible();
+    expect(stored()).toEqual([saved("Blocked")]);
+  },
+);
