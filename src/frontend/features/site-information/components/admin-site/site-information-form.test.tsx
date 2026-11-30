@@ -55,6 +55,30 @@ describe("site information form", () => {
       }),
     );
   });
+  it("saves pasted Spotify embed code as a plain link", async () => {
+    mocks.save.mockResolvedValue({
+      ok: true,
+      version: 2,
+      changed: true,
+      replayed: false,
+    });
+    render(<SiteInformationForm information={information} />);
+    const spotify = screen.getByLabelText<HTMLInputElement>("Spotify URL");
+    const code = `<iframe style="border-radius:12px" src="https://open.spotify.com/embed/show/2abc?utm_source=generator" width="100%" height="352" allow="${"encrypted-media; ".repeat(12)}" loading="lazy"></iframe>`;
+    expect(code.length).toBeGreaterThan(255);
+    await userEvent.click(spotify);
+    await userEvent.paste(code);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save site information" }),
+    );
+    expect(await screen.findByText("Site information saved.")).toBeVisible();
+    expect(mocks.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        spotifyUrl: "https://open.spotify.com/show/2abc",
+      }),
+    );
+    expect(spotify).toHaveValue("https://open.spotify.com/show/2abc");
+  });
   it("focuses the first invalid field and describes the correction", () => {
     render(<SiteInformationForm information={information} />);
     const email = screen.getByLabelText("Contact email");
@@ -71,7 +95,9 @@ describe("site information form", () => {
     expect(email).toHaveAccessibleDescription(
       "Enter a valid contact email address.",
     );
-    expect(spotify).toHaveAccessibleDescription("Enter an HTTPS Spotify URL.");
+    expect(spotify).toHaveAccessibleDescription(
+      /https:\/\/open\.spotify\.com\/, or paste Spotify's embed code/,
+    );
     expect(mocks.save).not.toHaveBeenCalled();
     fireEvent.change(email, { target: { value: "news@example.com" } });
     expect(email).not.toHaveAttribute("aria-invalid");
