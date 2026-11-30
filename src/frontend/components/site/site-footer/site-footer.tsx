@@ -81,13 +81,11 @@ export function SiteFooter({
                 </Link>
               </li>
             ))}
-            {information?.submissionInstructions && (
-              <li>
-                <Link prefetch={false} href="/letters/how-to-submit">
-                  Submit a letter
-                </Link>
-              </li>
-            )}
+            <li>
+              <Link prefetch={false} href="/letters/how-to-submit">
+                Submit a letter
+              </Link>
+            </li>
           </ul>
         </nav>
         {readThis.length > 0 && (

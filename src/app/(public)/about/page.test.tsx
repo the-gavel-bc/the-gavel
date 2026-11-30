@@ -8,6 +8,10 @@ vi.mock(
   "@/backend/public-site/public-site-navigation/public-site-navigation",
   () => ({ getPublicSiteNavigationForRequest: read }),
 );
+vi.mock(
+  "@/backend/reader-messages/reader-submission/reader-submission-action",
+  () => ({ submitReaderMessageAction: vi.fn() }),
+);
 import About, { generateMetadata as aboutMetadata } from "./page";
 import Submit, {
   generateMetadata as submitMetadata,
@@ -38,9 +42,23 @@ it("renders the independent submission route", async () => {
   render(await Submit());
   expect(screen.getByText("Approved instructions")).toBeVisible();
   expect(screen.queryByText("Approved mission")).toBeNull();
+  expect(screen.getByRole("button", { name: "Send message" })).toBeVisible();
+});
+it("gives each visit to the form its own request ID", async () => {
+  const id = async () => {
+    const { container, unmount } = render(await Submit());
+    const value = container.querySelector<HTMLInputElement>(
+      'input[name="requestId"]',
+    )!.value;
+    unmount();
+    return value;
+  };
+  const first = await id();
+  expect(first).toMatch(/^[0-9a-f-]{36}$/u);
+  expect(await id()).not.toBe(first);
 });
 it.each(["unset", "unavailable"])(
-  "excludes %s primary copy from indexing",
+  "excludes %s About copy from indexing, but always lists the form",
   async (kind) => {
     read.mockResolvedValue(
       kind === "unavailable"
@@ -58,9 +76,12 @@ it.each(["unset", "unavailable"])(
     expect(await aboutMetadata()).toMatchObject({
       robots: { index: false, follow: false },
     });
-    expect(await submitMetadata()).toMatchObject({
-      robots: { index: false, follow: false },
-    });
+    const submission = await submitMetadata();
+    expect(submission.robots).not.toMatchObject({ index: false });
+    expect(submission.description).toContain("Letter to the Editor");
+    const { unmount } = render(await Submit());
+    expect(screen.getByRole("button", { name: "Send message" })).toBeVisible();
+    unmount();
     render(await About());
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "About The Gavel",

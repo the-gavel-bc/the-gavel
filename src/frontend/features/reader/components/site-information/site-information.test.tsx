@@ -56,7 +56,10 @@ it.each(["about", "submission"] as const)(
         }}
       />,
     );
-    expect(screen.getByText(/not available yet/)).toBeVisible();
+    // The form introduces itself, so How to Submit needs no placeholder.
+    expect(screen.queryAllByText(/not available yet/)).toHaveLength(
+      page === "about" ? 1 : 0,
+    );
     expect(screen.queryByRole("heading", { name: "Contact" })).toBeNull();
     expect(
       screen.queryByText(/2009|bcgavel@gmail.com|Staff|History/),

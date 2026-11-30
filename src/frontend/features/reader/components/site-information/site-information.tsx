@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { contactMailto } from "@/shared/reader/contact-link/contact-link";
 import Link from "next/link";
 import type { PublicSiteInformation } from "@/shared/reader/site-navigation/site-navigation";
@@ -8,10 +9,13 @@ export function SiteInformationPage({
   page,
   information,
   aboutImage = null,
+  children,
 }: {
   page: "about" | "submission";
   information: PublicSiteInformation | null;
   aboutImage?: { alt: string; url: string } | null;
+  /** The contact form on How to Submit. It works even if the copy cannot load. */
+  children?: ReactNode;
 }) {
   // Null fields are unset copy; a null projection means the read failed.
   const about = page === "about";
@@ -70,25 +74,24 @@ export function SiteInformationPage({
         </section>
       ) : (
         <>
-          <section aria-labelledby="information-copy">
-            <h2 id="information-copy">{heading}</h2>
-            {text?.trim() ? (
-              text
-                .split(/\n[\t ]*\n/u)
-                .filter((paragraph) => paragraph.trim())
-                .map((paragraph, index) => (
-                  <p className={styles.prose} key={index}>
-                    {paragraph}
-                  </p>
-                ))
-            ) : (
-              <p>
-                {about
-                  ? "Our mission statement is not available yet."
-                  : "Submission instructions are not available yet."}
-              </p>
-            )}
-          </section>
+          {/* The form has its own introduction, so unset instructions are left out. */}
+          {(about || text?.trim()) && (
+            <section aria-labelledby="information-copy">
+              <h2 id="information-copy">{heading}</h2>
+              {text?.trim() ? (
+                text
+                  .split(/\n[\t ]*\n/u)
+                  .filter((paragraph) => paragraph.trim())
+                  .map((paragraph, index) => (
+                    <p className={styles.prose} key={index}>
+                      {paragraph}
+                    </p>
+                  ))
+              ) : (
+                <p>Our mission statement is not available yet.</p>
+              )}
+            </section>
+          )}
           {/* The live letters page carries the email in its instructions only. */}
           {about && (information.contactEmail || information.instagramUrl) && (
             <section aria-labelledby="information-contact">
@@ -111,6 +114,7 @@ export function SiteInformationPage({
           )}
         </>
       )}
+      {children}
       <nav aria-label="Publication information">
         <Link
           prefetch={false}
