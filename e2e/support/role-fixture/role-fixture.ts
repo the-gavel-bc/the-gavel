@@ -7,9 +7,14 @@ import { dbContainer } from "../db-container/db-container";
 import { localSupabase } from "../local-supabase/local-supabase";
 
 // Synthetic members, one per role, and articles in each workflow state, for
-// the role journey tests. IDs are reserved per Playwright project.
-export function roleFixture(project: string) {
-  const base = project === "mobile" ? 9720 : 9710;
+// the role journey tests. IDs are reserved per Playwright project and suite.
+// The "inbox" suite gets the members and reader messages, but no articles.
+export function roleFixture(
+  project: string,
+  suite: "roles" | "inbox" = "roles",
+) {
+  const base =
+    (project === "mobile" ? 9720 : 9710) + (suite === "inbox" ? 20 : 0);
   const users = {
     author: base + 1,
     other: base + 2,
@@ -22,7 +27,8 @@ export function roleFixture(project: string) {
     `97000000-0000-0000-0000-${String(base * 100 + n).padStart(12, "0")}`;
   const userIds = Object.values(users).map(uuid);
   const quoted = (values: string[]) => values.map((v) => `'${v}'`).join(",");
-  const prefix = `roles-${project}`;
+  const prefix = `${suite}-${project}`;
+  const readerEmail = `inbox-${project}@example.com`;
   const body = `'{"format":"gavel-draft","version":1,"document":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Role journey body."}]}]}}'::jsonb`;
   // n: 1 author draft (ready), 2 other author's article published by the
   // administrator, 3 author draft already in review.
@@ -76,7 +82,9 @@ export function roleFixture(project: string) {
         select id,case id when '${uuid(users.admin)}' then 'administrator'::public.app_role
           when '${uuid(users.editor)}' then 'editor'::public.app_role else 'author'::public.app_role end,
           true,'${uuid(users.admin)}',now()
-        from auth.users where id in (${quoted(userIds)});
+        from auth.users where id in (${quoted(userIds)});`);
+      if (suite === "roles")
+        sql(`
         insert into public.sections(id,name,slug) values('${id(99)}','Role journeys ${project}','${prefix}');
         insert into public.articles(id,owner_profile_id,section_id,title,slug,content,status,published_at,published_by_profile_id,review_requested_at)
         values
@@ -97,6 +105,25 @@ export function roleFixture(project: string) {
         from generate_series(1,3) n;
       `);
     },
+    readerEmail,
+    /** Two open reader messages; the first holds text that must stay inert. */
+    seedMessages() {
+      sql(`insert into private.reader_messages(id,request_id,kind,sender_name,sender_email,subject,body)
+        values
+          ('${id(1)}',gen_random_uuid(),'letter','<b>Reader ${project}</b>','${readerEmail}',
+            'Inbox ${project} unsafe','First line.' || chr(10) || '<img src=x onerror="window.inboxRan=true">' || chr(10)
+              || 'https://evil.test ' || repeat('Longword',120)),
+          ('${id(2)}',gen_random_uuid(),'question','Reader ${project}','${readerEmail}',
+            'Inbox ${project} plain','A simple question.');`);
+    },
+    message(n: number) {
+      const row = sql(`select row_to_json(r) from (select edit_version,closed_at
+        from private.reader_messages where id='${id(n)}') r;`);
+      return JSON.parse(row || "null") as {
+        edit_version: number;
+        closed_at: string | null;
+      } | null;
+    },
     article(n: number) {
       const row =
         sql(`select row_to_json(a) from (select status::text,edit_version,review_requested_at,review_note,
@@ -113,6 +140,7 @@ export function roleFixture(project: string) {
     cleanup() {
       const owned = `(select id from public.articles where section_id='${id(99)}')`;
       sql(`${lockAccountFixtureCleanup}
+        delete from private.reader_messages where sender_email='${readerEmail}';
         delete from public.article_main_images where article_id in ${owned};
         delete from private.article_revision_media_refs where article_id in ${owned};
         delete from public.media_assets where article_id in ${owned};
