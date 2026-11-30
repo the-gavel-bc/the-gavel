@@ -126,7 +126,15 @@ Draft -> (In review) -> Published -> Archived -> Permanently deleted
 - Newsletter signup integration.
 - Scheduled publishing.
 - Importing legacy WordPress articles or accounts.
-- Public submissions through a Letter to the Editor form; the MVP provides instructions and uses the existing editorial intake process.
+
+## Approved addition: reader messages
+
+Approved by the owner on 2026-11-30 and no longer deferred. The database is built. The inbox, automatic deletion and public form are planned in that order, so the form opens last. See the [plan](superpowers/plans/2026-11-30-reader-inbox.md).
+
+- Readers send a Letter to the Editor, a question or feedback, or a correction request from How to Submit. Name and email are required, and messages are at most 5,000 characters. There are no attachments or anonymous tips.
+- Editors and administrators read, close and reopen messages. Only administrators delete them. Authors have no access.
+- Messages are deleted 90 days after closing, or one year after arrival if they stay open.
+- Before launch, the newsroom supplies its letter rules, consent wording, privacy notice and a monitored contact email, and confirms any Boston College privacy or records rules.
 
 ## Client questions to confirm before launch
 
