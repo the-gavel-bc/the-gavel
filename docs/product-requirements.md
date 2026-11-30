@@ -129,11 +129,11 @@ Draft -> (In review) -> Published -> Archived -> Permanently deleted
 
 ## Approved addition: reader messages
 
-Approved by the owner on 2026-11-30 and no longer deferred. The database and the dashboard inbox are live. The public form is built, with wording the owner approved. It must not launch until automatic deletion is live and the [launch checklist](superpowers/plans/2026-11-30-reader-inbox.md#launch-checklist) is complete. See the [plan](superpowers/plans/2026-11-30-reader-inbox.md).
+Approved by the owner on 2026-11-30 and no longer deferred. The database and dashboard inbox are live, and automatic deletion is merged. The public form is built, with wording the owner approved. It must not launch until the [launch checklist](superpowers/plans/2026-11-30-reader-inbox.md#launch-checklist) is complete, including a successful production cleanup. See the [plan](superpowers/plans/2026-11-30-reader-inbox.md).
 
 - Readers send a Letter to the Editor, a question or feedback, or a correction request from How to Submit. Name and email are required, and messages are at most 5,000 characters. There are no attachments or anonymous tips.
 - Editors and administrators read, close and reopen messages. Only administrators delete them. Authors have no access.
-- Messages are deleted 90 days after closing, or one year after arrival if they stay open.
+- Messages are deleted 90 days after closing, or one year (365 days) after arrival if they are open. Staff can see the date and are warned before reopening a message would make it earlier.
 - Before launch, the newsroom supplies its letter rules, consent wording, privacy notice and a monitored contact email, and confirms any Boston College privacy or records rules.
 
 ## Client questions to confirm before launch

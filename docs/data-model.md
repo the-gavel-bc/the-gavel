@@ -271,4 +271,6 @@ Migration `20261118010000_expire_unused_uploads.sql` adds the expiry functions; 
 
 Migrations `20261130010000_reader_messages.sql` and `20261130020000_reader_inbox.sql` add `private.reader_messages`: type, sender name and email, subject, message, a unique request ID from the form, a version, when it arrived, and when it was closed (null while open). It stores no IP address, user agent or account. RLS is on and no role has grants, including `service_role`. It is used only through the [functions](api-contracts.md#reader-messages).
 
-Closing, reopening and deleting add `reader_message.*` audit events with the staff member and message ID. They never include the reader's details or message. The article and member activity pages do not show these events. Automatic deletion is not built yet.
+Closing, reopening and deleting add `reader_message.*` audit events with the staff member and message ID. They never include the reader's details or message. The article and member activity pages do not show these events.
+
+`20261130030000_reader_message_cleanup.sql` adds daily automatic deletion. A closed message is deleted 90 days after closing. An open one is deleted 365 days after it arrived. Reopening clears the closing time, so the arrival date applies again. Automatic deletion adds no audit event. Backups keep deleted messages until those backups expire.

@@ -27,6 +27,7 @@ export function ReaderMessageControls({
   closed,
   canDelete,
   subject,
+  soonerIfReopened,
   replyHref,
 }: {
   id: string;
@@ -34,6 +35,8 @@ export function ReaderMessageControls({
   closed: boolean;
   canDelete: boolean;
   subject: string;
+  // Set when reopening would bring the automatic deletion date forward.
+  soonerIfReopened: { at: number; label: string } | null;
   replyHref: string;
 }) {
   const router = useRouter();
@@ -78,6 +81,20 @@ export function ReaderMessageControls({
   async function changeState() {
     if (blocked) return;
     const next = !closed;
+    if (
+      !next &&
+      soonerIfReopened &&
+      !(await confirm({
+        title: "Reopen this message?",
+        message:
+          soonerIfReopened.at <= Date.now()
+            ? "This message arrived over a year ago. If you reopen it, it could be permanently deleted at the next daily cleanup. Closing it again before then keeps it for another 90 days."
+            : `Open messages are deleted one year after they arrive. If you reopen this one, it will be permanently deleted sooner: on or soon after ${soonerIfReopened.label}.`,
+        confirmLabel: "Reopen message",
+        cancelLabel: "Keep closed",
+      }))
+    )
+      return;
     const result = await run(
       next ? "Closing message…" : "Reopening message…",
       () =>
