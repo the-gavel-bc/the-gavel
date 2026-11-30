@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useLinkStatus } from "next/link";
 import { GuardedDashboardLink as Link } from "../guarded-dashboard-link/guarded-dashboard-link";
@@ -10,6 +10,7 @@ const workspace = [
   { href: "/dashboard/profile", label: "Profile" },
 ];
 const review = { href: "/dashboard/review", label: "Review queue" };
+const inbox = { href: "/dashboard/inbox", label: "Reader inbox" };
 const admin = [
   { href: "/dashboard/admin/articles", label: "All articles" },
   { href: "/dashboard/admin/audit", label: "Article activity" },
@@ -23,15 +24,16 @@ const admin = [
 type Item = { href: string; label: string; exact?: boolean };
 
 /** Every top-level dashboard page and its navigation label. */
-export const dashboardPages: Item[] = [...workspace, review, ...admin];
+export const dashboardPages: Item[] = [...workspace, review, inbox, ...admin];
 
 // Marks the clicked link while its page loads, so slow server renders still
 // get instant feedback. Without JavaScript, links are ordinary page loads.
-function PendingLabel({ label }: { label: string }) {
+function PendingLabel({ label, count }: { label: string; count?: ReactNode }) {
   const { pending } = useLinkStatus();
   return (
     <>
       {label}
+      {count}
       <span
         className={styles.pending}
         data-pending={pending}
@@ -51,10 +53,12 @@ function Group({
   title,
   items,
   pathname,
+  inboxCount,
 }: {
   title: string;
   items: Item[];
   pathname: string;
+  inboxCount?: ReactNode;
 }) {
   const headingId = useId();
   return (
@@ -72,7 +76,10 @@ function Group({
               prefetch={false}
               aria-current={isActive(pathname, item) ? "page" : undefined}
             >
-              <PendingLabel label={item.label} />
+              <PendingLabel
+                label={item.label}
+                count={item.href === inbox.href ? inboxCount : undefined}
+              />
             </Link>
           </li>
         ))}
@@ -81,13 +88,28 @@ function Group({
   );
 }
 
+/** Open messages waiting, on the Reader inbox link. */
+export function NavCount({ count }: { count: number }) {
+  const shown = count > 99 ? "99+" : String(count);
+  return (
+    <>
+      <span className={styles.count} aria-hidden="true">
+        {shown}
+      </span>
+      <span className={styles.srOnly}>{` (${shown} open)`}</span>
+    </>
+  );
+}
+
 export function DashboardNav({
   isAdmin,
   canReview = isAdmin,
+  inboxCount,
 }: {
   isAdmin: boolean;
-  /** Editors and administrators see the review queue. */
+  /** Editors and administrators see the review queue and reader inbox. */
   canReview?: boolean;
+  inboxCount?: ReactNode;
 }) {
   const pathname = usePathname() ?? "";
   const nav = useRef<HTMLElement>(null);
@@ -102,9 +124,12 @@ export function DashboardNav({
       <Group
         title="Workspace"
         items={
-          canReview ? [workspace[0], review, ...workspace.slice(1)] : workspace
+          canReview
+            ? [workspace[0], review, inbox, ...workspace.slice(1)]
+            : workspace
         }
         pathname={pathname}
+        inboxCount={inboxCount}
       />
       {isAdmin ? (
         <Group title="Admin" items={admin} pathname={pathname} />

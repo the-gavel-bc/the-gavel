@@ -19,6 +19,11 @@ const nested: { pattern: RegExp; label: string; parent: string }[] = [
     parent: "/dashboard/admin/members",
   },
   {
+    pattern: /^\/dashboard\/inbox\/[^/]+$/,
+    label: "Reader message",
+    parent: "/dashboard/inbox",
+  },
+  {
     pattern: /^\/dashboard\/articles\/new$/,
     label: "New draft",
     parent: "/dashboard",

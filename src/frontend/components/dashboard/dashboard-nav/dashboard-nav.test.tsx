@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DashboardNav, isActive } from "./dashboard-nav";
+import { DashboardNav, NavCount, isActive } from "./dashboard-nav";
 
 const pathname = vi.hoisted(() => ({ value: "/dashboard" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
@@ -48,6 +48,30 @@ describe("DashboardNav", () => {
     expect(screen.getAllByRole("list")).toHaveLength(2);
     expect(screen.getByRole("list", { name: "Workspace" })).toBeVisible();
     expect(screen.getByRole("list", { name: "Admin" })).toBeVisible();
+  });
+
+  // Without the page styles here, the space before the count is dropped; the
+  // inbox browser test checks the exact name.
+  it("shows the inbox and its open count to reviewers only", () => {
+    pathname.value = "/dashboard/inbox/abc";
+    const { rerender } = render(
+      <DashboardNav isAdmin={false} inboxCount={<NavCount count={3} />} />,
+    );
+    expect(screen.queryByRole("link", { name: /Reader inbox/ })).toBeNull();
+    rerender(
+      <DashboardNav
+        isAdmin={false}
+        canReview
+        inboxCount={<NavCount count={3} />}
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: /^Reader inbox ?\(3 open\)$/ }),
+    ).toHaveAttribute("aria-current", "page");
+    rerender(<DashboardNav isAdmin inboxCount={<NavCount count={120} />} />);
+    expect(
+      screen.getByRole("link", { name: /^Reader inbox ?\(99\+ open\)$/ }),
+    ).toBeVisible();
   });
 
   it("does not treat sibling prefixes as active", () => {

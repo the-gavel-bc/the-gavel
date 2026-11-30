@@ -30,6 +30,9 @@
   font-weight: 500;
   min-height: 2.75rem;
   padding: 0 var(--space-3);
+  /* Keeps the hidden count text inside the scrolling phone menu. Otherwise it
+     sticks out and the whole page scrolls sideways. */
+  position: relative;
   text-decoration: none;
   transition: background-color 150ms ease;
 }
@@ -104,4 +107,23 @@
     border-right-color: currentColor;
     opacity: 0.5;
   }
+}
+.count {
+  background: var(--dash-accent);
+  border-radius: 999px;
+  color: var(--color-paper);
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-inline-start: var(--space-2);
+  min-width: 1.5rem;
+  padding: 0.125rem 0.4rem;
+  text-align: center;
+}
+.srOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: pre;
+  width: 1px;
 }
