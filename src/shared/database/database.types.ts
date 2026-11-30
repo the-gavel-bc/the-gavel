@@ -827,6 +827,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      delete_expired_reader_messages: {
+        Args: { p_limit: number };
+        Returns: Json;
+      };
       delete_reader_message: {
         Args: { p_expected_version: number; p_id: string };
         Returns: Json;
