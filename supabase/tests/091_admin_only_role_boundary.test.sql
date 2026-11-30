@@ -78,6 +78,10 @@ insert into calls values
   ('write','not_found','purge image','public.purge_article_image(''91000000-0000-0000-0000-000000000002'',''91000000-0000-0000-0000-000000000003'')'),
   ('write','not_found','restore archived article','public.restore_article(''91000000-0000-0000-0000-000000000002'',1,gen_random_uuid())'),
   ('write','forbidden','delete reader message','public.delete_reader_message(gen_random_uuid(),1)'),
+  ('write','forbidden','author credit list','public.list_author_credits(''00000000-0000-0000-0000-000000000002'',''suggested'')'),
+  ('write','forbidden','credit article list','public.list_credit_articles(gen_random_uuid())'),
+  ('write','forbidden','connect credit','public.connect_author_credit(gen_random_uuid(),gen_random_uuid(),repeat(''a'',64),gen_random_uuid())'),
+  ('write','forbidden','disconnect credit','public.disconnect_author_credit(gen_random_uuid(),gen_random_uuid(),gen_random_uuid())'),
   ('write','forbidden','delete archived article','public.delete_archived_article(gen_random_uuid(),1,gen_random_uuid(),true)');
 
 create temp table seen(role text, label text, outcome text);

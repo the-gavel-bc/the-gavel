@@ -267,6 +267,14 @@ Published owners/administrators may reserve, process, finalize, attach, replace 
 
 Migration `20261118010000_expire_unused_uploads.sql` adds the expiry functions; `20261120010000_media_review_hardening.sql` adds `media_assets.expiry_attempted_at` (rotates failed rows to the back of the claim window), drops the write-only `private.media_expiry_log` (the cleanup ledger already records each expired key), and adds an index on the cleanup ledger claim ordering.
 
+## Author credit links
+
+Migrations `20261130040000_author_credit_links.sql`, `20261130050000_author_credit_commands.sql` and `20261130060000_author_credit_erasure.sql` add `private.profile_credit_links` ([ADR 0018](decisions/0018-author-credit-links.md)). Each row connects one credit-only profile to one author page, and stores who connected it and when. RLS is on, and no role has grants. Connecting or disconnecting a credit does not change articles, credits, revisions or profiles.
+
+A credit can be connected only if it is active, used on an article and has no account. It must have a `guest_credit_provenance` marker. It must not own articles, be the recorded publisher of one, or be a page that other credits connect to. If the unused credit cleanup removes a credit, its link is removed too. If the page is hidden or its member is deactivated, the name becomes plain text but stays connected.
+
+Connecting and disconnecting add `profile.credit_connected` and `profile.credit_disconnected` audit events for the page. Their details include only the credit's ID. When a member's account is erased, each connected credit becomes "Gavel contributor" with an `erased-` address. Its name and address are also replaced in the saved `create_guest_author` result, its `demo_import_profiles` row and marker are deleted, and the link is removed. This cannot be undone.
+
 ## Reader messages
 
 Migrations `20261130010000_reader_messages.sql` and `20261130020000_reader_inbox.sql` add `private.reader_messages`: type, sender name and email, subject, message, a unique request ID from the form, a version, when it arrived, and when it was closed (null while open). It stores no IP address, user agent or account. RLS is on and no role has grants, including `service_role`. It is used only through the [functions](api-contracts.md#reader-messages).

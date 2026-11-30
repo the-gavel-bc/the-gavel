@@ -781,6 +781,15 @@ export type Database = {
         Args: { p_asset_id: string };
         Returns: Json;
       };
+      connect_author_credit: {
+        Args: {
+          p_credit_id: string;
+          p_expected_version: string;
+          p_request_id: string;
+          p_user_id: string;
+        };
+        Returns: Json;
+      };
       count_open_reader_messages: {
         Args: Record<PropertyKey, never>;
         Returns: number;
@@ -841,6 +850,10 @@ export type Database = {
       };
       delete_unused_tag: {
         Args: { p_id: string; p_request_id: string };
+        Returns: Json;
+      };
+      disconnect_author_credit: {
+        Args: { p_credit_id: string; p_request_id: string; p_user_id: string };
         Returns: Json;
       };
       ensure_tag: { Args: { p_name: string }; Returns: Json };
@@ -1011,6 +1024,20 @@ export type Database = {
           event_id: string;
           resource_id: string;
         }[];
+      };
+      list_author_credits: {
+        Args: {
+          p_after_id?: string;
+          p_after_name?: string;
+          p_query?: string;
+          p_user_id: string;
+          p_view: string;
+        };
+        Returns: Json;
+      };
+      list_credit_articles: {
+        Args: { p_after_id?: string; p_credit_id: string };
+        Returns: Json;
       };
       list_homepage_eligible_stories: {
         Args: {

@@ -65,6 +65,8 @@ Browser security headers ship with the application (see [security](security-and-
 | ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------ |
 | Last applied hosted migration | `20261130030000` (per [STATUS.md](../STATUS.md)) | Owner's `supabase db push` and `migration list` output, 2026-11-30 |
 
+Three author credit migrations are not applied: `20261130040000`, `20261130050000` and `20261130060000`. Apply them together. They connect nothing by themselves, and the dashboard does not use them yet. Do not connect any credits until the erasure migration is applied.
+
 Apply the pending migrations after they are reviewed and merged, with `pnpm supabase db push --dry-run`, then `pnpm supabase db push`, before or together with the deploy that needs them. The daily reader message cleanup needs `20261130030000`, which is applied.
 
 ## Release checklist

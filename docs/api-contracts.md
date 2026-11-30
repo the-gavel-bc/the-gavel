@@ -369,6 +369,21 @@ The service-only `sweep_orphan_guest_credits` RPC deletes up to 100 qualifying 3
 
 `GET /dashboard/articles/[id]/preview` renders the latest saved draft that the current active editor or administrator can edit. Opening it writes no article, revision, or lifecycle state. The route has a generic noindex title and uses private, no-store responses. Protected images use the existing authenticated article media endpoint. The preview shows the saved publication date, or today's Eastern date as an estimate. An unknown draft, a draft outside the caller's edit access, and a published or archived article use the same missing response. Signed-out readers use the dashboard sign-in flow.
 
+## Author credit links
+
+Only active administrators with an eligible identity and active profile can run these functions ([ADR 0018](decisions/0018-author-credit-links.md)). Others get `forbidden` before anything is looked up. The dashboard does not use them yet. All of them return `{ok: false, code}` on failure.
+
+| Function                                                                  | Behavior                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_author_credits(user_id, view, query, after_name, after_id)`         | Up to 20 credits for a member, by name, with each credit's article count and `hasMore`. `suggested` has exactly the member's name, ignoring case and extra spaces. `search` contains `query`. `connected` is already on the member's page. The first two show only credits that can be connected. |
+| `list_credit_articles(credit_id, after_id)`                               | Up to 20 of the credit's articles, drafts included, with title, status and roles. Also returns `displayName`, `total`, `version` and `hasMore`. Load every page, and start again if `version` changes.                                                                                            |
+| `connect_author_credit(user_id, credit_id, expected_version, request_id)` | Connects one credit to an active member's page. An old version, or a credit on another page, is a `conflict`. A credit that cannot be connected is `not_connectable`.                                                                                                                             |
+| `disconnect_author_credit(user_id, credit_id, request_id)`                | Disconnects one credit, even if the member is inactive. A credit on another page is a `conflict`.                                                                                                                                                                                                 |
+
+Both changes return `{ok, connected, changed, replayed}`. Repeating the same request replays its result, and using its ID for a different change returns `request_conflict`. If the credit is already in the requested state, the result is `changed: false`.
+
+In public results, a connected credit keeps its published name and uses its page's `slug`. The author archive includes its articles, and the sitemap lists the page. If an article credits the same page more than once in a role, only the earliest credit is returned. Response formats do not change, and they do not show which credits are connected.
+
 ## Reader messages
 
 The form, staff inbox and daily cleanup use the functions below ([plan](superpowers/plans/2026-11-30-reader-inbox.md), [ADR 0017](decisions/0017-reader-message-submission.md)).
