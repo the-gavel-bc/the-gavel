@@ -85,6 +85,7 @@ export function draftListFixture(
     empty: base + 4,
   };
   const userIds = Object.values(users).map(uuid);
+  const aboutImageAlt = `Synthetic About image ${project}`;
   const quoted = (ids: string[]) => ids.map((id) => `'${id}'`).join(",");
   const label = `Task ${suite === "deletion" ? "4.15" : suite === "site" ? "4.14" : suite === "homepage" ? "4.13" : suite === "contributors" ? "4.10" : suite === "members" ? "4.9" : suite === "audit" ? "4.8" : suite === "admin" ? "4.7" : suite === "lifecycle" ? "4.6" : suite === "published" ? "4.5" : suite === "bodyMedia" ? "4.4" : suite === "media" ? "4.3" : suite === "save" || suite === "recover" ? 10 : suite === "select" ? 9 : suite === "edit" ? 8 : suite === "create" ? 7 : 6} ${project}`;
   let installed = false;
@@ -119,6 +120,7 @@ export function draftListFixture(
     users,
     pendingMemberId: uuid(base + 5),
     pendingMemberUser: base + 5,
+    aboutImageAlt,
     pendingMemberEmail: `aaaa-task9-${project}@bc.edu`,
     id,
     label,
@@ -408,6 +410,11 @@ export function draftListFixture(
     },
     cleanup() {
       if (!installed) return;
+      // Left behind only when the desktop About image test stops early.
+      if (suite === "site")
+        sql(
+          `delete from private.site_about_image where alt='${aboutImageAlt}';`,
+        );
       if (suite === "site")
         sql(`do $$ begin
           if exists(select 1 from private.site_information_receipts where actor_user_id in (${quoted(userIds)})) then

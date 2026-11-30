@@ -58,7 +58,6 @@ export function ProfilePhotoControl({
       setDone(ok);
       router.refresh();
     } else setProblem(messages[result.code] ?? messages.unavailable);
-    if (input.current) input.current.value = "";
   }
 
   async function upload(chosen: File | undefined) {
@@ -115,7 +114,13 @@ export function ProfilePhotoControl({
           type="file"
           accept={accepted.join(",")}
           disabled={pending}
-          onChange={(event) => void upload(event.target.files?.[0])}
+          onChange={(event) => {
+            const chosen = event.target.files?.[0];
+            // Browsers fire no change event for the file already selected, so
+            // clear it or a refused file could not be chosen again.
+            event.target.value = "";
+            void upload(chosen);
+          }}
         />
         <div className={styles.actions}>
           <Button

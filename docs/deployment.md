@@ -61,13 +61,12 @@ Browser security headers ship with the application (see [security](security-and-
 
 ## Hosted migration state
 
-| Item                                            | State                                            | Verified by                          |
-| ----------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
-| Last applied hosted migration                   | `20261127010000` (per [STATUS.md](../STATUS.md)) | [TODO: owner to record who and when] |
-| `20261128010000_stored_body_edge_space.sql`     | Not yet applied                                  | [TODO: owner]                        |
-| `20261128020000_article_correction_history.sql` | Not yet applied                                  | [TODO: owner]                        |
+| Item                                          | State                                            | Verified by                       |
+| --------------------------------------------- | ------------------------------------------------ | --------------------------------- |
+| Last applied hosted migration                 | `20261128060000` (per [STATUS.md](../STATUS.md)) | Owner's `supabase db push` output |
+| `20261129010000_remove_about_image_where.sql` | Not yet applied                                  | [TODO: owner]                     |
 
-Apply both pending migrations with `pnpm supabase db push --dry-run`, then `pnpm supabase db push`, before or together with the deploy that needs them.
+Apply the pending migration with `pnpm supabase db push --dry-run`, then `pnpm supabase db push`, before or together with the deploy that needs it.
 
 ## Release checklist
 
