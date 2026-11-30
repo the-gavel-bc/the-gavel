@@ -32,16 +32,10 @@ The article_main_images columns and ledger columns above match the migrations; t
 
 ## Move the demo's News articles into News
 
-The import put the demo's national and international News articles in Features → Outside of BC, because Gavel had no News section then. On 2026-11-30 the owner asked to move those 17 articles to News (12 to National and 5 to International). They also asked to rename the Features categories to On-Campus and Off-Campus, without changing their web addresses. [The one-time script](../../scripts/content-updates/2026-11-30-news-articles.sql) does this. It was tested on a local copy of the imported articles and has not been run on production.
+The import put the demo's national and international News articles in Features → Outside of BC, because Gavel had no News section then. On 2026-11-30 the owner moved those 17 articles to News (12 to National and 5 to International) and renamed the Features categories to On-Campus and Off-Campus. The categories' web addresses did not change. They used [this one-time script](../../scripts/content-updates/2026-11-30-news-articles.sql) in the production Supabase SQL editor, after a new backup and a successful test run. Checks of the public site then found all 17 articles in the right places and both new names. **Do not run the script again.** It is kept as a record.
 
-It is not a migration, because it only changes production content. New databases still get `On Campus` and `Outside of BC` from `20261112020000_live_site_taxonomy.sql`. The rule against renaming Outside of BC matches that name, so after the script runs, administrators can rename or delete Off-Campus like any other category.
+It is not a migration, because it only changed production content. New databases still get `On Campus` and `Outside of BC` from `20261112020000_live_site_taxonomy.sql`. The rule against renaming or deleting Outside of BC matches that name, so on production it no longer covers Off-Campus. The usual rules still apply.
 
-1. Take a new database backup. Do not archive, move or edit these articles until you finish.
-2. Paste the script into the Supabase SQL editor. Replace `PASTE-YOUR-ADMIN-USER-ID` with your administrator user ID, but do not save the ID in the repository.
-3. Run it with `apply` set to `false`. `TEST PASSED` appears as an error because that is how the script undoes its changes. If you see any other error, stop.
-4. Set `apply` to `true` and run it again. The results should show 12 National and 5 International articles.
-5. After about a minute, check the menu, both Features categories, News and a few articles. Article addresses do not change.
+When checked before the move, `the-unprecedented-redistricting-of-u-s-states-0705ee` had no main photo. The owner asked to move it anyway and add one later. The limits in the section above apply until then.
 
-`the-unprecedented-redistricting-of-u-s-states-0705ee` moves without a main photo, as the owner asked. The limits in the section above still apply until someone adds one.
-
-Leave `scripts/demo-import/taxonomy-map.json` as it is. Changing it would make a later import report these articles as changed. A later import would still put any new demo News articles in Outside of BC, so move those by hand.
+Leave `scripts/demo-import/taxonomy-map.json` as it is. Changing it would make a later import report these articles as changed. A later import would still put any new demo News articles in the category with the address `outside-of-bc` (now Off-Campus), so move those by hand.
