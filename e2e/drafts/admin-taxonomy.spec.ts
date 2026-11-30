@@ -55,6 +55,30 @@ test("administrator edits existing taxonomy and sees gated tags", async ({
   // Tags are renamed, merged or deleted; sections' Save controls do not appear.
   await expect(page.getByRole("button", { name: /^Save / })).toHaveCount(0);
 });
+test("the category form works after switching from the Sections tab", async ({
+  context,
+  page,
+}) => {
+  await setLocalSession(context, fixture.users.admin);
+  await page.goto("/dashboard/admin/taxonomy");
+  await page
+    .getByRole("form", { name: "New section" })
+    .getByLabel("New section name")
+    .fill("Left behind");
+  await page
+    .getByRole("navigation", { name: "Taxonomy catalog" })
+    .getByRole("link", { name: "Categories" })
+    .click();
+  const form = page.getByRole("form", { name: "New category" });
+  const name = form.getByLabel("New category name");
+  await expect(name).toHaveValue("");
+  // A padded name is refused in the browser, so nothing is saved under a
+  // default section another suite may own. Only the name may be at fault.
+  await name.fill(" Padded");
+  await form.getByRole("button", { name: "Create category" }).click();
+  await expect(form.getByText(/without leading or trailing/)).toBeVisible();
+  await expect(form.getByText(/Select a section/)).toHaveCount(0);
+});
 test("author cannot manage taxonomy and invalid cursor can be reset", async ({
   context,
   page,

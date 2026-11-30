@@ -19,6 +19,9 @@ export function CreateTaxonomyForm({
   const fields = useFieldErrors();
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? "");
   const [order, setOrder] = useState(String(nextOrder));
+  // The first order nothing uses, counting items created here that the
+  // refreshed nextOrder may not include yet.
+  const [freeOrder, setFreeOrder] = useState(nextOrder);
   const [withCategory, setWithCategory] = useState(false);
   const [firstCategory, setFirstCategory] = useState("");
   const [note, setNote] = useState("");
@@ -26,6 +29,9 @@ export function CreateTaxonomyForm({
     setName("");
     setFirstCategory("");
     setWithCategory(false);
+    const free = Math.max(freeOrder, nextOrder, Number(order) + 1);
+    setFreeOrder(free);
+    setOrder(String(free));
   });
   const noun = kind === "section" ? "section" : "category";
   async function submit(event: React.FormEvent<HTMLFormElement>) {

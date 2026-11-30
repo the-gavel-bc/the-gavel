@@ -95,6 +95,9 @@ export default async function AdminTaxonomyPage({
         </p>
       ) : (
         <CreateTaxonomyForm
+          // Switching tabs starts a new form: the section, order and name
+          // typed for one kind do not apply to the other.
+          key={kind}
           kind={kind}
           sections={sections}
           nextOrder={
