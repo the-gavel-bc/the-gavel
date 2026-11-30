@@ -1,6 +1,6 @@
 # Plan: reader contact form and dashboard inbox
 
-Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slices 1 (database) and 2 (dashboard inbox) are built; slices 3 and 4 are not. The newsroom still owes its letter rules, consent wording, privacy notice and contact email, and an answer on Boston College rules. These are needed before slice 4 launches.
+Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slices 1 (database) and 2 (dashboard inbox) are live. Slice 3 (automatic deletion) is built but not applied or deployed. Slice 4 is not built. The newsroom still owes its letter rules, consent wording, privacy notice and contact email, and an answer on Boston College rules. These are needed before slice 4 launches.
 
 ## Goal
 
@@ -90,3 +90,5 @@ Add these only if the newsroom needs them: email alerts, a managed bot check, as
 **Slice 1 (2026-11-30):** five rules were broken on purpose inside rolled-back tests: letting authors in, letting editors delete, moving the minute cap by one, and removing the deletion version check and the active-profile check. Each made the matching test fail. The hosted database has not been changed.
 
 **Slice 2 (2026-11-30):** checking by hand at 320 px and with the keyboard found two problems, both now fixed and covered by tests. The menu's hidden count text made every dashboard page scroll sideways on narrow screens. Disabling a button while it saved moved keyboard focus to the top of the page, so the buttons use `aria-disabled` and ignore extra presses instead. Before slice 3, tell staff what reopening an old message does to its deletion date.
+
+**Slice 3 (2026-11-30):** one year means 365 days. Both limits are counted in UTC, so daylight saving cannot change a deletion date. Eight rules were broken on purpose inside rolled-back tests: each limit one day longer and one day shorter, the year rule also deleting closed messages, the batch limit ignored, its maximum raised, and visitors allowed to run the cleanup. Each made at least one test fail, and the unchanged version passed. Through the local API, which loads `safeupdate`, a visitor was refused, and the server deleted only the expired message. Race tests cover cleanup against reopening in both orders, and two cleanups at once. The plan said to explain reopening to staff. Each message shows its deletion date, and reopening asks for confirmation if it would make that date earlier.

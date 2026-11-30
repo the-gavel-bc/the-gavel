@@ -1,6 +1,6 @@
 # 0017: Save reader messages through a server-only database function
 
-- Status: Accepted; database and dashboard inbox implemented. Cleanup and the public form are planned.
+- Status: Accepted; database, dashboard inbox and daily cleanup implemented. The public form is planned.
 - Date: 2026-11-30
 - Related requirements: [plan](../superpowers/plans/2026-11-30-reader-inbox.md)
 - Supersedes / superseded by: none
@@ -15,7 +15,7 @@ Only `service_role` can run `submit_reader_message`. A Server Action will check 
 
 The database checks every field again. It stores no IP address or user agent. Under one lock, it treats a repeated request ID with the same content as the same message, refuses the ID with different content, and stores at most 5 messages in any minute and 20 in any day, across all readers (limits set by the owner on 2026-11-30). It waits at most two seconds for that lock, then asks the caller to retry.
 
-Editors and administrators use the inbox as themselves, through separate functions that check their identity, membership and role. The service key is not used for staff actions.
+Editors and administrators use the inbox as themselves, through separate functions that check their identity, membership and role. The service key is not used for staff actions. The daily cleanup uses that key to run `delete_expired_reader_messages`. That function deletes only expired messages and returns only a count.
 
 ## Alternatives considered
 
@@ -32,4 +32,4 @@ Editors and administrators use the inbox as themselves, through separate functio
 
 ## Validation
 
-pgTAP `096_reader_messages.test.sql`, `097_reader_inbox.test.sql` and `091_admin_only_role_boundary.test.sql`, plus `scripts/draft-concurrency/reader-message-races`. The live firewall rule is checked before the form launches.
+pgTAP `096_reader_messages.test.sql`, `097_reader_inbox.test.sql`, `098_reader_message_cleanup.test.sql` and `091_admin_only_role_boundary.test.sql`, plus `scripts/draft-concurrency/reader-message-races`. The live firewall rule is checked before the form launches.
