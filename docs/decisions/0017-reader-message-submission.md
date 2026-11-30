@@ -1,6 +1,6 @@
 # 0017: Save reader messages through a server-only database function
 
-- Status: Accepted; database, dashboard inbox, daily cleanup and public form implemented. The form is not launched.
+- Status: Accepted; database, dashboard inbox, daily cleanup and public form implemented and live. The first production cleanup run is not confirmed.
 - Date: 2026-11-30
 - Related requirements: [plan](../superpowers/plans/2026-11-30-reader-inbox.md)
 - Supersedes / superseded by: none

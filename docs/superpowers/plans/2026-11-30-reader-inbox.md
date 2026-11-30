@@ -1,6 +1,6 @@
 # Plan: reader contact form and dashboard inbox
 
-Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slices 1 (database) and 2 (dashboard inbox) are live. Slice 3 (automatic deletion) is merged and its migration is live, but its first production run is not confirmed. Slice 4 (public form) is built but not launched. The owner has approved the wording and confirmed the contact email, the Boston College rules and that staff know to check the inbox. The rest of the [launch checklist](#launch-checklist) is still needed.
+Status: approved by the owner on 2026-11-30 with every recommendation below, including the new use of the service key. Slices 1 (database) and 2 (dashboard inbox) are live. Slice 3 (automatic deletion) is merged and its migration is live, but its first production run is not confirmed. Slice 4 (public form) has been live since 2026-11-30. It was merged before two launch checks were confirmed, and the owner chose to keep it live while they are finished. The owner has approved the wording and confirmed the contact email, the Boston College rules and that staff know to check the inbox. The rest of the [launch checklist](#launch-checklist) is still needed.
 
 ## Goal
 

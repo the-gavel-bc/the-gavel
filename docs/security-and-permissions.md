@@ -51,6 +51,7 @@ Membership approval/promotion, last-eligible-administrator counting and trusted-
 | Permanently delete an archived article                              |     No |                       No |                              No |                    Yes |
 | Edit own public profile                                             |     No |                      Yes |                             Yes |                    Yes |
 | Manage memberships and roles                                        |     No |                       No |                              No |                    Yes |
+| Connect or disconnect author credits                                |     No |                       No |                              No |                    Yes |
 | Manage taxonomy, homepage, and site information (incl. About image) |     No |                       No |                              No |                    Yes |
 | Review audit history                                                |     No |                       No |                              No |                    Yes |
 | Read, close and reopen reader messages[3]                           |     No |                       No |                             Yes |                    Yes |

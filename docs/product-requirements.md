@@ -24,7 +24,7 @@ Success means readers can reliably discover and read articles, approved members 
 - Homepage groups for News, Features, Opinions, Culture, Sports, and Allston–Brighton.
 - Published article pages with title, owner/writer credits, publication date (set by the editor, defaulting to the day it is published, never in the future), main graphic and credit, rich article body, contributor credits, author biography, categories, tags, same-section related stories, search, and recent stories.
 - Section, category, tag, author, search, and Letter to the Editor archive pages with pagination.
-- Public author pages with biography, optional profile image, and published articles.
+- Public author pages with biography, optional profile image, and published articles. Administrators will be able to connect older credits to members' pages, and give invited people a page before they first sign in (approved 2026-11-30; not live). See the [plan](superpowers/plans/2026-11-30-invited-author-pages.md).
 - About page containing publication history and mission.
 - Letter to the Editor archive plus a separate How to Submit page.
 - Search across published titles, descriptions, bodies, writers, sections, categories, and tags.
@@ -129,7 +129,7 @@ Draft -> (In review) -> Published -> Archived -> Permanently deleted
 
 ## Approved addition: reader messages
 
-Approved by the owner on 2026-11-30 and no longer deferred. The database and dashboard inbox are live, and automatic deletion is merged. The public form is built, with wording the owner approved. It must not launch until the [launch checklist](superpowers/plans/2026-11-30-reader-inbox.md#launch-checklist) is complete, including a successful production cleanup. See the [plan](superpowers/plans/2026-11-30-reader-inbox.md).
+Approved by the owner on 2026-11-30 and no longer deferred. All four parts are live, with wording the owner approved. Two items on the [launch checklist](superpowers/plans/2026-11-30-reader-inbox.md#launch-checklist) are still open: a successful production cleanup and a screen-reader test. See the [plan](superpowers/plans/2026-11-30-reader-inbox.md).
 
 - Readers send a Letter to the Editor, a question or feedback, or a correction request from How to Submit. Name and email are required, and messages are at most 5,000 characters. There are no attachments or anonymous tips.
 - Editors and administrators read, close and reopen messages. Only administrators delete them. Authors have no access.
