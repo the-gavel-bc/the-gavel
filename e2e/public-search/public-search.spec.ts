@@ -3,13 +3,7 @@ import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { expectVisibleFocus } from "../support/focus/focus";
 
-// Only the dedicated scratch project may override the normal local test database.
-const workdir = process.env.SEARCH_BROWSER_WORKDIR;
-if (workdir && workdir !== "/private/tmp/gavel-task18-browser")
-  throw new Error("Unexpected search browser project");
-const container = dbContainer(
-  workdir ? "supabase_db_gavel-task18-browser" : undefined,
-);
+const container = dbContainer();
 function sql(statement: string) {
   return execFileSync(
     "docker",
@@ -191,12 +185,11 @@ test("resource 404 recovery renders in initial HTML without JavaScript", async (
   }
 });
 
-// Real quota mutation belongs only to the dedicated one-worker scratch run.
-// Shared CI projects still run the user journeys above without resetting quota.
-if (workdir)
-  test("one render spends one ticket and no speculative page read; shared throttle recovers", async ({
-    page,
-  }) => {
+// Sets the search quota every reader shares, so it runs alone.
+test(
+  "one render spends one ticket and no speculative page read; shared throttle recovers",
+  { tag: "@exclusive" },
+  async ({ page }) => {
     const initial = sql(
       "select last_value||','||is_called from private.public_search_budget;",
     );
@@ -248,4 +241,5 @@ if (workdir)
       const [value, called] = initial.split(",");
       sql(`select setval('private.public_search_budget',${value},${called});`);
     }
-  });
+  },
+);

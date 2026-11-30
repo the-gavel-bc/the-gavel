@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createFixture, scratch, sql } from "./metadata-fixture";
+import { createFixture, sql } from "./metadata-fixture";
 test.describe.configure({ mode: "serial" });
 let fixture: Awaited<ReturnType<typeof createFixture>>;
 test.beforeAll(async ({}, info) => {
@@ -186,10 +186,11 @@ test("fresh metadata follows published edits/archive/restore/delete and signed-i
   }
 });
 
-if (scratch)
-  test("metadata and page share exactly one published-article RPC", async ({
-    browser,
-  }, info) => {
+// Counts a database-wide statistic, so it runs alone.
+test(
+  "metadata and page share exactly one published-article RPC",
+  { tag: "@exclusive" },
+  async ({ browser }, info) => {
     // Match the exact RPC: article media has a separate authorized request.
     const count = () =>
       Number(
@@ -209,4 +210,5 @@ if (scratch)
     } finally {
       await context.close();
     }
-  });
+  },
+);

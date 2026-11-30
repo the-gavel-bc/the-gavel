@@ -17,13 +17,6 @@ it("accepts an explicit local Supabase database container", () => {
   expect(dbContainer()).toBe("supabase_db_gavel-isolated");
 });
 
-it("keeps a dedicated scratch fixture on its designated database", () => {
-  vi.stubEnv("GAVEL_DB_CONTAINER", "supabase_db_the-gavel");
-  expect(dbContainer("supabase_db_gavel-task19-browser")).toBe(
-    "supabase_db_gavel-task19-browser",
-  );
-});
-
 it.each(["", "--privileged", "other-db", "remote.example/pg"])(
   "rejects an invalid local override (%s)",
   (value) => {
