@@ -31,7 +31,7 @@ it("validates contributor search and creation without Function under strict CSP"
     const schemas = await import("./guest-contributor");
     search = schemas.contributorSearchResultSchema.parse({
       ok: true,
-      items: [choice],
+      items: [{ ...choice, pending: true }],
     });
     created = schemas.guestContributorResultSchema.parse(result);
     invalid = schemas.guestContributorCommandSchema.safeParse({
@@ -45,7 +45,10 @@ it("validates contributor search and creation without Function under strict CSP"
   }
   expect(attempts).toBe(0);
   expect(configured).toBe(true);
-  expect(search).toEqual({ ok: true, items: [choice] });
+  expect(search).toEqual({
+    ok: true,
+    items: [{ ...choice, pending: true }],
+  });
   expect(created).toEqual(result);
   expect(invalid).toBe(false);
 });

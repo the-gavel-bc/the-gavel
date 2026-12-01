@@ -8,6 +8,7 @@ import {
   contributorNameSchema,
   newGuestNameSchema,
   type ContributorChoice,
+  type CreditPerson,
   type GuestContributorCommand,
 } from "@/shared/contributors/guest-contributor/guest-contributor";
 import styles from "./draft-contributor-fields.module.css";
@@ -27,7 +28,7 @@ export function ContributorCombobox({
     : (selected?.displayName ?? "");
   const [text, setText] = useState(label);
   const [query, setQuery] = useState("");
-  const [items, setItems] = useState<ContributorChoice[]>([]);
+  const [items, setItems] = useState<CreditPerson[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [loading, setLoading] = useState(false);
@@ -103,6 +104,10 @@ export function ContributorCombobox({
     setError("");
     latest.current.onSelect(choice);
   }
+  // Whether someone has signed in is not part of the saved credit.
+  function selectPerson({ id, displayName, slug }: CreditPerson) {
+    select({ id, displayName, slug });
+  }
   async function create(retry?: GuestContributorCommand) {
     if (inFlight.current || (!retry && !name.success)) return;
     const next = retry ?? {
@@ -150,7 +155,7 @@ export function ContributorCombobox({
     }
   }
   function choose(position: number) {
-    if (position < items.length) select(items[position]);
+    if (position < items.length) selectPerson(items[position]);
     else if (canCreate) void create();
   }
   return (
@@ -229,9 +234,10 @@ export function ContributorCombobox({
                 aria-selected={active === n}
                 tabIndex={-1}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => select(item)}
+                onClick={() => selectPerson(item)}
               >
                 {item.displayName} ({item.slug})
+                {item.pending && " · Not signed in yet"}
               </Button>
             </li>
           ))}

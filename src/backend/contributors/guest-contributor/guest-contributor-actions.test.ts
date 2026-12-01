@@ -43,19 +43,23 @@ it("bounds input and guards both actions", async () => {
   expect(mocks.rpc).not.toHaveBeenCalled();
 });
 it("returns narrow public choices and rejects private extra fields", async () => {
-  mocks.rpc.mockResolvedValueOnce({
-    data: { ok: true, items: [profile] },
-    error: null,
-  });
+  const items = [
+    { ...profile, pending: false },
+    { ...profile, id: id.replace(/1$/u, "2"), pending: true },
+  ];
+  mocks.rpc.mockResolvedValueOnce({ data: { ok: true, items }, error: null });
   expect(await searchContributorsAction(" Guest ")).toEqual({
     ok: true,
-    items: [profile],
+    items,
   });
-  expect(mocks.rpc).toHaveBeenCalledWith("search_contributors", {
+  expect(mocks.rpc).toHaveBeenCalledWith("search_credit_people", {
     p_query: "Guest",
   });
   mocks.rpc.mockResolvedValueOnce({
-    data: { ok: true, items: [{ ...profile, auth_user_id: id }] },
+    data: {
+      ok: true,
+      items: [{ ...profile, pending: true, auth_user_id: id }],
+    },
     error: null,
   });
   expect(await searchContributorsAction("Guest")).toEqual({

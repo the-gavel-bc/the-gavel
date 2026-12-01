@@ -21,6 +21,11 @@ export const contributorChoiceSchema = z.strictObject({
   slug: z.string().min(1).max(180),
 });
 export type ContributorChoice = z.infer<typeof contributorChoiceSchema>;
+// Someone found by search. Pending people have a page but no account yet.
+export const creditPersonSchema = contributorChoiceSchema.extend({
+  pending: z.boolean(),
+});
+export type CreditPerson = z.infer<typeof creditPersonSchema>;
 const failureSchema = z.strictObject({
   ok: z.literal(false),
   code: z.enum([
@@ -36,7 +41,7 @@ const failureSchema = z.strictObject({
 export const contributorSearchResultSchema = z.union([
   z.strictObject({
     ok: z.literal(true),
-    items: z.array(contributorChoiceSchema).max(10),
+    items: z.array(creditPersonSchema).max(10),
   }),
   failureSchema,
 ]);

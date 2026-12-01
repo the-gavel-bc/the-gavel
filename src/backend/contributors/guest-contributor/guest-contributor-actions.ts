@@ -18,7 +18,7 @@ export async function searchContributorsAction(
     if ((await getCurrentAccess()).status !== "active")
       return { ok: false, code: "forbidden" };
     const client = await createServerSupabaseClient();
-    const { data, error } = await client.rpc("search_contributors", {
+    const { data, error } = await client.rpc("search_credit_people", {
       p_query: parsed.data,
     });
     if (error) return { ok: false, code: "unavailable" };

@@ -242,6 +242,29 @@ it("drops stale search results and closes with Escape", async () => {
   await userEvent.keyboard("{Escape}");
   expect(input).toHaveAttribute("aria-expanded", "false");
 });
+it("labels people who have not signed in, without saving that", async () => {
+  mocks.search.mockResolvedValue({
+    ok: true,
+    items: [
+      { id: "new", displayName: "Sam Lee", slug: "sam-lee", pending: true },
+      { id: "old", displayName: "Sam Li", slug: "sam-li", pending: false },
+    ],
+  });
+  render(<Form />);
+  const input = screen.getByRole("combobox", { name: "Contributor 1" });
+  await userEvent.clear(input);
+  await userEvent.type(input, "Sam");
+  expect(
+    await screen.findByRole("option", { name: "Sam Li (sam-li)" }),
+  ).toBeVisible();
+  await userEvent.click(
+    screen.getByRole("option", {
+      name: "Sam Lee (sam-lee) · Not signed in yet",
+    }),
+  );
+  expect(input).toHaveValue("Sam Lee (sam-lee)");
+  expect(document.body).not.toHaveTextContent("Not signed in yet");
+});
 it("keeps role edits when guest creation completes and allows adding without a catalog", async () => {
   let complete!: (value: unknown) => void;
   mocks.search.mockResolvedValue({ ok: true, items: [] });
