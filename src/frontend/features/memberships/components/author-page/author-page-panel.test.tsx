@@ -94,14 +94,11 @@ async function open(person: Person = invited) {
   );
   return user;
 }
-const review = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(
-    await screen.findByRole("button", {
-      name: "Review J. Doe, 2 articles",
-    }),
+// Opens the confirmation below the articles.
+const startConnecting = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(
+    await screen.findByRole("button", { name: "Connect Story 1 and 1 more" }),
   );
-  return screen.findByText("All 2 articles loaded.");
-};
 const confirmRemoval = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(
     within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -230,20 +227,21 @@ it("connects only after every article is loaded and confirmed, with the erasure 
     .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
   const user = await open(member);
   expect(mocks.read).not.toHaveBeenCalled();
-  await user.click(
-    await screen.findByRole("button", { name: /^Review J. Doe/ }),
-  );
+  await waitFor(() => expect(mocks.articles).toHaveBeenCalledTimes(2));
   expect(
-    screen.getByRole("heading", { name: "Are these Jane Doe’s articles?" }),
-  ).toHaveFocus();
-  expect(connectButton()).toHaveAttribute("aria-disabled", "true");
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    screen.queryByRole("button", { name: /^Connect/ }),
+  ).not.toBeInTheDocument();
   finish(articles(v1, ["2"], 2));
-  await screen.findByText("All 2 articles loaded.");
+  await screen.findByText(/These 2 articles share one credit/);
   expect(mocks.articles).toHaveBeenLastCalledWith({
     creditId: "c1",
     afterId: "1",
   });
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  await startConnecting(user);
+  expect(
+    screen.getByRole("checkbox", { name: /all 2 articles.*Jane Doe/ }),
+  ).toHaveFocus();
   expect(screen.getByText("permanently erased")).toBeVisible();
   expect(screen.getByRole("link", { name: /Story 2/ })).toHaveAttribute(
     "href",
@@ -272,7 +270,7 @@ it("locks everything after an unknown result until that exact request is retried
     .mockResolvedValueOnce({ ok: false, code: "unavailable" })
     .mockResolvedValueOnce({ ok: false, code: "conflict" });
   const user = await open(member);
-  await review(user);
+  await startConnecting(user);
   await user.click(screen.getByRole("checkbox"));
   await user.click(connectButton());
   const retry = await screen.findByRole("button", {
@@ -281,7 +279,7 @@ it("locks everything after an unknown result until that exact request is retried
   expect(connectButton()).toHaveAttribute("aria-disabled", "true");
   expect(screen.getByRole("checkbox")).toBeDisabled();
   const calls = mocks.articles.mock.calls.length;
-  for (const name of ["Connect credit", "Back"])
+  for (const name of ["Connect credit", "Cancel"])
     await user.click(screen.getByRole("button", { name }));
   expect(mocks.articles).toHaveBeenCalledTimes(calls);
   expect(connectButton()).toBeVisible();
@@ -320,45 +318,74 @@ it("keeps the retry button when the page details fail to reload", async () => {
   ).toBeVisible();
 });
 
-it("shows one step at a time, and Back returns to the same search and button", async () => {
+it("lists articles without a search, and confirms one credit at a time", async () => {
   mocks.list.mockImplementation(async ({ view }) =>
-    listing(view === "search" ? [credit] : []),
+    listing(
+      view === "suggested"
+        ? [
+            credit,
+            { ...credit, id: "c2", articleCount: 1 },
+            { ...credit, id: "unused", articleCount: 0 },
+          ]
+        : [],
+    ),
+  );
+  mocks.articles.mockImplementation(async ({ creditId }) =>
+    articles(v1, creditId === "c1" ? ["1", "2"] : ["3"]),
   );
   const user = await open(member);
-  await user.type(await screen.findByRole("searchbox"), "Doe{Enter}");
-  await review(user);
+  for (const story of ["Story 1", "Story 2", "Story 3"])
+    expect(
+      await screen.findByRole("link", { name: new RegExp(story) }),
+    ).toBeVisible();
   expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  expect(mocks.articles).not.toHaveBeenCalledWith(
+    expect.objectContaining({ creditId: "unused" }),
+  );
+  expect(screen.getByText(/Missing an article/)).toBeVisible();
+
+  await startConnecting(user);
+  await user.click(screen.getByRole("checkbox"));
+  // Opening another credit closes the first. Nothing carries over.
+  await user.click(screen.getByRole("button", { name: "Connect Story 3" }));
+  expect(screen.getAllByRole("checkbox")).toHaveLength(1);
   expect(
-    screen.queryByRole("heading", { name: "Connected credits" }),
+    screen.getByRole("checkbox", { name: /I checked this article/ }),
+  ).not.toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByRole("button", { name: "Connect Story 3" })).toHaveFocus();
+  await startConnecting(user);
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(mocks.credit).not.toHaveBeenCalled();
+});
+
+it("offers no connection when a credit's full list fails, until it loads", async () => {
+  mocks.articles.mockResolvedValueOnce({ ok: false, code: "unavailable" });
+  const user = await open(member);
+  const reload = await screen.findByRole("button", { name: "Reload articles" });
+  expect(
+    screen.queryByRole("button", { name: /^Connect/ }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Back" }));
-  expect(screen.getByRole("searchbox")).toHaveValue("Doe");
-  expect(screen.getByRole("button", { name: /^Review J. Doe/ })).toHaveFocus();
-  // Clearing the search brings the suggestions back.
-  await user.clear(screen.getByRole("searchbox"));
-  expect(
-    await screen.findByRole("heading", { name: "Same name" }),
-  ).toBeVisible();
+  await user.click(reload);
+  await startConnecting(user);
+  expect(connectButton()).toHaveAttribute("aria-disabled", "true");
 });
 
 it("lets inactive members be checked and disconnected, but not connected", async () => {
   mocks.list.mockResolvedValue(listing([credit]));
   mocks.credit.mockResolvedValue({ ok: true });
   const user = await open({ ...member, state: "inactive" });
-  const view = { name: "View articles for J. Doe, 2 articles" };
-  await user.click(await screen.findByRole("button", view));
-  await screen.findByText("All 2 articles loaded.");
+  await screen.findByRole("link", { name: /Story 1/ });
+  expect(screen.getByText("Credited as “J. Doe”")).toBeVisible();
   expect(mocks.list).toHaveBeenCalledTimes(1);
   expect(mocks.list).toHaveBeenCalledWith(
     expect.objectContaining({ view: "connected" }),
   );
-  expect(screen.queryByRole("search")).not.toBeInTheDocument();
+  expect(screen.queryByText(/Missing an article/)).not.toBeInTheDocument();
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Connect credit" }),
+    screen.queryByRole("button", { name: /^Connect/ }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Back" }));
-  expect(screen.getByRole("button", view)).toHaveFocus();
   await user.click(screen.getByRole("button", { name: /^Disconnect J. Doe/ }));
   const dialog = screen.getByRole("alertdialog");
   expect(dialog).toHaveTextContent("plain text on 2 articles");
@@ -366,37 +393,45 @@ it("lets inactive members be checked and disconnected, but not connected", async
   expect(await screen.findByText("“J. Doe” is disconnected.")).toHaveFocus();
 });
 
-it("ignores a slow older search and appends further pages in order", async () => {
+it("ignores a slow older page and appends further pages in order", async () => {
   const slow: { finish: (value: unknown) => void } = { finish: () => {} };
-  mocks.list.mockImplementation(({ query, after }) => {
-    if (query === "old")
+  mocks.articles.mockImplementation(async ({ creditId }) =>
+    articles(v1, [creditId]),
+  );
+  let first = true;
+  mocks.list.mockImplementation(({ view, after }) => {
+    if (view !== "suggested") return Promise.resolve(listing([]));
+    if (first) {
+      first = false;
       return new Promise((resolve) => (slow.finish = resolve));
-    if (query !== "new") return Promise.resolve(listing([]));
+    }
     return Promise.resolve(
       after
-        ? listing([{ ...credit, id: "n2", displayName: "Second" }])
-        : listing([{ ...credit, id: "n1", displayName: "First" }], true),
+        ? listing([{ ...credit, id: "n2" }])
+        : listing([{ ...credit, id: "n1" }], true),
     );
   });
-  const user = await open(member);
-  const box = await screen.findByRole("searchbox");
-  await user.type(box, "old{Enter}");
-  await user.clear(box);
-  await user.type(box, "new{Enter}");
-  await screen.findByText("First");
-  slow.finish(listing([{ ...credit, id: "o1", displayName: "Stale" }]));
+  const user = userEvent.setup();
+  const { rerender } = render(<AuthorPagePanel member={member} />);
+  await user.click(
+    screen.getByText("Author page and credits", { selector: "summary" }),
+  );
+  // Someone else's lists replace the first ones while they load.
+  const other = "90000000-0000-0000-0000-000000000007";
+  rerender(<AuthorPagePanel member={{ ...member, userId: other }} />);
+  await screen.findByRole("link", { name: /Story n1/ });
+  slow.finish(listing([{ ...credit, id: "stale" }]));
   await user.click(screen.getByRole("button", { name: /^Show more/ }));
-  await screen.findByText("Second");
-  expect(screen.getByText("First")).toBeVisible();
-  expect(screen.queryByText("Stale")).not.toBeInTheDocument();
+  await screen.findByRole("link", { name: /Story n2/ });
+  expect(screen.getByRole("link", { name: /Story n1/ })).toBeVisible();
+  expect(screen.queryByText(/stale/)).not.toBeInTheDocument();
   expect(mocks.list).toHaveBeenLastCalledWith({
-    personId: userId,
-    view: "search",
-    query: "new",
-    after: { name: "First", id: "n1" },
+    personId: other,
+    view: "suggested",
+    after: { name: "J. Doe", id: "n1" },
   });
   expect(
-    screen.getByRole("heading", { name: "Results for “new”" }),
+    screen.getByRole("heading", { name: "One-off credits" }),
   ).toHaveFocus();
 });
 
