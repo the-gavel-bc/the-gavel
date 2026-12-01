@@ -40,7 +40,8 @@ export function roleFixture(
 
   const invited = {
     name: `Invited Writer ${project}`,
-    credit: `Inv Writer ${project}`,
+    // The same name with different capitals, so the two can be told apart.
+    credit: `invited writer ${project}`,
     email: `invited-${project}@bc.edu`,
     user: invitedUser,
   };
@@ -117,8 +118,8 @@ export function roleFixture(
       `);
     },
     invited,
-    /** Lists the person who has not signed in, and types a different spelling of
-     * their name as the published article's byline. */
+    /** Lists the person who has not signed in. Types their name as one credit,
+     * used on the published article and the one in review. */
     seedCredit() {
       sql(`insert into auth.users (id,instance_id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,encrypted_password,confirmation_token,recovery_token,email_change_token_new,email_change_token_current,email_change,phone_change,phone_change_token,reauthentication_token)
           values('${uuid(invitedUser)}','00000000-0000-0000-0000-000000000000','authenticated','authenticated',
@@ -129,7 +130,8 @@ export function roleFixture(
           values('${id(11)}','${invited.credit}','${prefix}-typed');
         insert into private.guest_credit_provenance(profile_id) values('${id(11)}');
         insert into public.article_contributors(article_id,profile_id,contribution_role)
-          values('${id(articles.published)}','${id(11)}','writer');`);
+          values('${id(articles.published)}','${id(11)}','writer'),
+            ('${id(articles.inReview)}','${id(11)}','writer');`);
     },
     readerEmail,
     /** Two open reader messages (the first holds text that must stay inert) and

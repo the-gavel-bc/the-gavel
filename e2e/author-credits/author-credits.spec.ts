@@ -27,15 +27,17 @@ async function openPanel(page: Page) {
 const articleUrl = () =>
   `/articles/${fixture.slug(fixture.articles.published)}`;
 
-test("administrator creates a page, then reviews and connects a credit", async ({
+test("administrator creates a page, then checks and connects a credit", async ({
   context,
   page,
 }) => {
   const { name, credit } = fixture.invited;
   await page.goto(articleUrl());
   const main = page.getByRole("main");
-  await expect(main.getByText(credit).first()).toBeVisible();
-  await expect(main.getByRole("link", { name: credit })).toHaveCount(0);
+  await expect(main.getByText(credit, { exact: true }).first()).toBeVisible();
+  await expect(
+    main.getByRole("link", { name: credit, exact: true }),
+  ).toHaveCount(0);
 
   await setLocalSession(context, fixture.users.admin);
   const person = await openPanel(page);
@@ -65,26 +67,22 @@ test("administrator creates a page, then reviews and connects a credit", async (
   // The rest uses the keyboard, with the page as narrow as it can be.
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: 800 });
-  await person
-    .getByRole("searchbox", { name: "Name on the article" })
-    .fill(credit);
-  await page.keyboard.press("Enter");
-  const review = person.getByRole("button", {
-    name: `Review ${credit}, 1 article`,
-  });
-  await review.press("Enter");
-  await expectVisibleFocus(
-    person.getByRole("heading", { name: `Are these ${name}’s articles?` }),
-  );
-  await expect(person.getByText("All 1 article loaded.")).toBeVisible();
+  // Every article that uses the credit is listed, with no search. Drafts too.
+  for (const n of [fixture.articles.published, fixture.articles.inReview])
+    await expect(
+      person.getByRole("link", { name: fixture.title(n) }),
+    ).toHaveAttribute("href", `/dashboard/articles/${fixture.id(n)}`);
   await expect(
-    person.getByRole("link", {
-      name: fixture.title(fixture.articles.published),
-    }),
-  ).toHaveAttribute(
-    "href",
-    `/dashboard/articles/${fixture.id(fixture.articles.published)}`,
-  );
+    person.getByText("These 2 articles share one credit"),
+  ).toBeVisible();
+  await person
+    .getByRole("button", { name: /^Connect .* and 1 more$/ })
+    .press("Enter");
+  const checked = person.getByRole("checkbox", {
+    name: "I checked all 2 articles",
+  });
+  await expect(checked).toBeFocused();
+  await expect(checked).not.toBeChecked();
   await expect(person.getByText("permanently erased")).toBeVisible();
   const connect = person.getByRole("button", { name: "Connect credit" });
   await expect(connect).toHaveAttribute("aria-disabled", "true");
@@ -101,25 +99,23 @@ test("administrator creates a page, then reviews and connects a credit", async (
     // The row hides anything that sticks out, so page overflow is not enough.
     expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width);
   }
-  for (const name of ["Back", "Connect credit"])
+  for (const name of ["Connect credit", "Cancel"])
     expect(
       (await person.getByRole("button", { name }).boundingBox())!.height,
     ).toBeGreaterThanOrEqual(44);
-  await person
-    .getByRole("checkbox", { name: "I checked every article" })
-    .press("Space");
+  await checked.press("Space");
   await connect.press("Enter");
   await expectVisibleFocus(
     person.getByText(`“${credit}” now links to ${name}’s page.`),
   );
   await expect(
-    person.getByRole("button", { name: `Disconnect ${credit}, 1 article` }),
+    person.getByRole("button", { name: `Disconnect ${credit}` }),
   ).toBeVisible();
   await page.setViewportSize(size);
 
   // The byline keeps the published spelling.
   await page.goto(articleUrl());
-  const byline = main.getByRole("link", { name: credit }).first();
+  const byline = main.getByRole("link", { name: credit, exact: true }).first();
   await expect(byline).toHaveAttribute("href", pageUrl);
   await page.goto(pageUrl);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -178,8 +174,10 @@ test("disconnecting a credit and removing the page undo both changes", async ({
 
   await page.goto(articleUrl());
   const main = page.getByRole("main");
-  await expect(main.getByText(credit).first()).toBeVisible();
-  await expect(main.getByRole("link", { name: credit })).toHaveCount(0);
+  await expect(main.getByText(credit, { exact: true }).first()).toBeVisible();
+  await expect(
+    main.getByRole("link", { name: credit, exact: true }),
+  ).toHaveCount(0);
   expect((await page.goto(pageUrl))!.status()).toBe(404);
 });
 
@@ -201,13 +199,9 @@ test("the first sign-in keeps a reused page, its address and its credit", async 
   ).toHaveAttribute("href", pageUrl);
   // Reusing a page does not bring its credits back.
   await expect(person.getByText("None yet.")).toBeVisible();
+  await person.getByRole("button", { name: /^Connect .* and 1 more$/ }).click();
   await person
-    .getByRole("searchbox", { name: "Name on the article" })
-    .fill(credit);
-  await person.getByRole("button", { name: "Search" }).click();
-  await person.getByRole("button", { name: `Review ${credit}` }).click();
-  await person
-    .getByRole("checkbox", { name: "I checked every article" })
+    .getByRole("checkbox", { name: "I checked all 2 articles" })
     .check();
   await person.getByRole("button", { name: "Connect credit" }).click();
   await expect(
@@ -231,7 +225,7 @@ test("the first sign-in keeps a reused page, its address and its credit", async 
   const main = page.getByRole("main");
   await page.goto(articleUrl());
   await expect(
-    main.getByRole("link", { name: credit }).first(),
+    main.getByRole("link", { name: credit, exact: true }).first(),
   ).toHaveAttribute("href", pageUrl);
   expect((await page.goto(pageUrl))!.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -250,8 +244,10 @@ test("the first sign-in keeps a reused page, its address and its credit", async 
     .click();
   await expect(member.getByText(`“${credit}” is disconnected.`)).toBeFocused();
   await page.goto(articleUrl());
-  await expect(main.getByText(credit).first()).toBeVisible();
-  await expect(main.getByRole("link", { name: credit })).toHaveCount(0);
+  await expect(main.getByText(credit, { exact: true }).first()).toBeVisible();
+  await expect(
+    main.getByRole("link", { name: credit, exact: true }),
+  ).toHaveCount(0);
 });
 
 test("editors and authors cannot open these tools", async ({
