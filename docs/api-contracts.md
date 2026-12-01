@@ -384,6 +384,24 @@ Both changes return `{ok, connected, changed, replayed}`. Repeating the same req
 
 In public results, a connected credit keeps its published name and uses its page's `slug`. The author archive includes its articles, and the sitemap lists the page. If an article credits the same page more than once in a role, only the earliest credit is returned. Response formats do not change, and they do not show which credits are connected.
 
+## Invited author pages
+
+Only active administrators can run the first three functions. Others get `forbidden` before anything is looked up. The dashboard does not use these three yet.
+
+| Function                                                                                          | Behavior                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_invited_author_page(invitation_id)`                                                          | Returns `{ok, version, displayName, slug, hasFormerPage}` for a live invitation. `slug` is null when there is no public page.                                                                                                                                               |
+| `create_invited_author_page(invitation_id, expected_version, request_id, person_informed, reuse)` | Creates a page, or reuses an earlier one for the same email when `reuse` is true. `person_informed` must be true, which records that the administrator told the person first. A missing or unsupported name is `name_required`. A page that has an account is never reused. |
+| `remove_invited_author_page(invitation_id, expected_version, request_id)`                         | Removes the page and disconnects its credits.                                                                                                                                                                                                                               |
+| `is_author_page_listed(slug)`                                                                     | Anyone can run this. True only if the page is public and its person has signed in.                                                                                                                                                                                          |
+| `search_credit_people(query)`                                                                     | Contributor search for active members. It returns up to 10 people with `id`, `displayName`, `slug` and `pending`. `pending` is true for someone with a page who has not signed in.                                                                                          |
+
+Both changes return `{ok, version, changed, replayed, slug}`. An old version or an invitation that has ended is a `conflict`. Repeating the same request replays its result, and using its ID for a different change is a `request_conflict`. Removing a page that never existed changes nothing and stores no receipt.
+
+The [author credit functions](#author-credit-links) also accept an invitation's ID as `user_id` while it has a public page.
+
+Before the first sign-in, an author page is `noindex, follow` and left out of the sitemap. If `is_author_page_listed` does not return true, the page still opens but is not indexable. `searchContributorsAction` uses `search_credit_people`. The older `search_contributors` stays until no deployed version uses it, and its results do not change.
+
 ## Reader messages
 
 The form, staff inbox and daily cleanup use the functions below ([plan](superpowers/plans/2026-11-30-reader-inbox.md), [ADR 0017](decisions/0017-reader-message-submission.md)).

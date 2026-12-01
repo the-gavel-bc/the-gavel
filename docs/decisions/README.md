@@ -32,4 +32,4 @@ Copy [template.md](template.md) to `0001-descriptive-title.md`, increasing the n
 - [0015: Import demo articles through a service-only database function](0015-demo-article-import.md) — Accepted
 - [0016: Resize public images on request](0016-resize-public-images-on-request.md) — Accepted
 - [0017: Save reader messages through a server-only database function](0017-reader-message-submission.md) — Accepted; implemented and live
-- [0018: Link credits to author pages without changing them](0018-author-credit-links.md) — Accepted; database part implemented, not applied
+- [0018: Link credits to author pages without changing them](0018-author-credit-links.md) — Accepted; credit links live; pages before sign-in implemented, not applied

@@ -118,6 +118,8 @@ Navigation and icons (2026-11-26), from the [dashboard navigation plan](superpow
 - **Back arrow:** nested pages show "← <page>" at the top left of the main area; it returns to the previous dashboard page with its filters, or to the parent list.
 - **Icons:** dashboard icons live in `src/frontend/components/ui/icons` (24px grid, 2px stroke, `currentColor`, decorative). Icon-only actions use `IconButton`, whose label is the accessible name and the hover/focus tooltip (long labels wrap at 14rem; Escape hides the tooltip until focus or the pointer leaves). Links that open a new tab carry visually hidden "(opens in a new tab)" text (`article-body.tsx`). Navigating icon actions use `IconLink`, which has the same label, tooltip and styling. Edit is a pencil and delete or remove is a trash can (2026-11-27, owner request); every destructive icon still opens a confirmation that names the action. Use icons only where meaning is unambiguous: Archive, Restore, Deactivate, Reactivate, View and Replace keep text.
 
+Contributor search (2026-11-30): someone with a page who has not signed in is marked "Not signed in yet" in the results. The label is part of the option's accessible name, but is not added to the selected credit.
+
 ## Reader refresh (2026-11-13)
 
 From the [reader refresh plan](superpowers/plans/2026-11-13-reader-refresh.md), following the demo frontend:
