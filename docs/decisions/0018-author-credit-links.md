@@ -1,6 +1,6 @@
 # 0018: Link credits to author pages without changing them
 
-- Status: Accepted; credit links are live. Pages before sign-in are implemented but not applied. The Members screens are planned.
+- Status: Accepted; credit links and pages before sign-in are live. The Members screens are implemented.
 - Date: 2026-11-30
 - Related requirements: [plan](../superpowers/plans/2026-11-30-invited-author-pages.md)
 - Supersedes / superseded by: none

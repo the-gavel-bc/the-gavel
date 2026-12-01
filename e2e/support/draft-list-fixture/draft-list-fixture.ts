@@ -235,6 +235,21 @@ export function draftListFixture(
           '{"provider":"google","providers":["google"]}'::jsonb,'{}'::jsonb,
           now(),now(),'','','','','','','','','');`);
     },
+    pagingSearch: `paging-${project}-`,
+    /** Three pages of listed people: 25, 25 and 2. */
+    seedStaffPages() {
+      if (!installed || suite !== "members")
+        throw new Error("Not a membership fixture.");
+      sql(`insert into private.membership_invitations(email,role)
+        select 'paging-${project}-' || lpad(n::text,2,'0') || '@bc.edu','author'
+        from generate_series(1,52) n;`);
+    },
+    removeLastStaffPage() {
+      if (!installed || suite !== "members")
+        throw new Error("Not a membership fixture.");
+      sql(`delete from private.membership_invitations
+        where email in ('paging-${project}-51@bc.edu','paging-${project}-52@bc.edu');`);
+    },
     prepareHomepage() {
       if (!installed || suite !== "homepage" || project !== "desktop")
         throw new Error("Not a writable homepage fixture.");
@@ -428,6 +443,8 @@ export function draftListFixture(
         sql(`${lockAccountFixtureCleanup}
           delete from private.membership_write_receipts
           where actor_user_id in (${quoted(userIds)}) or target_user_id='${uuid(base + 5)}';
+          delete from private.membership_invitations
+          where email like 'paging-${project}-%@bc.edu';
           delete from private.membership_invitations
           where email='aaaa-task9-${project}@bc.edu' and invited_by='${uuid(users.admin)}';
           ${clearAuditFixtureRows(`resource_type='membership' and resource_id='${uuid(base + 5)}'`)}

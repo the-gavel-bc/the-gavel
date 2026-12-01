@@ -112,7 +112,8 @@
 .pills a:hover {
   background: var(--dash-soft, #f3f5fa);
 }
-.pills a[aria-current="page"] {
+/* The extra class outranks the dashboard link color. */
+.directory .pills a[aria-current="page"] {
   background: var(--color-brand, #1e4aa8);
   border-color: transparent;
   color: #fff;
@@ -230,7 +231,11 @@
   flex-basis: 100%;
 }
 .more {
-  text-align: center;
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
 }
 @media (max-width: 48rem) {
   .person {
@@ -240,6 +245,10 @@
   .controls {
     grid-column: 2;
     justify-content: flex-start;
+  }
+  .controls select {
+    flex: 0 1 10.5rem;
+    min-width: 0;
   }
 }
 

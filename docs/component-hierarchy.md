@@ -39,19 +39,19 @@ Newsletter signup is deferred.
 
 ## Full MVP dashboard route design
 
-| Route                            | Purpose                                                                                             | Access         |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- | -------------- |
-| `/dashboard`                     | Summary and My Articles                                                                             | Active members |
-| `/dashboard/articles/new`        | Create article                                                                                      | Author/admin   |
-| `/dashboard/articles/[id]`       | Edit owned or administrator-accessible article                                                      | Owner/admin    |
-| `/dashboard/profile`             | Edit own public profile                                                                             | Author/admin   |
-| `/dashboard/admin/articles`      | Manage all content and archives                                                                     | Admin          |
-| `/dashboard/admin/articles/[id]` | Review article status and restore archives                                                          | Admin          |
-| `/dashboard/admin/members`       | Staff list: counts by role, search and filters, add people by email, change role, deactivate/remove | Admin          |
-| `/dashboard/admin/taxonomy`      | Manage sections and categories; view tags                                                           | Admin          |
-| `/dashboard/admin/homepage`      | Curate lead, Featured News, and Read This                                                           | Admin          |
-| `/dashboard/admin/site`          | Edit allowlisted site information and the About page image                                          | Admin          |
-| `/dashboard/admin/audit`         | Review audit activity                                                                               | Admin          |
+| Route                            | Purpose                                                                                                                       | Access         |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `/dashboard`                     | Summary and My Articles                                                                                                       | Active members |
+| `/dashboard/articles/new`        | Create article                                                                                                                | Author/admin   |
+| `/dashboard/articles/[id]`       | Edit owned or administrator-accessible article                                                                                | Owner/admin    |
+| `/dashboard/profile`             | Edit own public profile                                                                                                       | Author/admin   |
+| `/dashboard/admin/articles`      | Manage all content and archives                                                                                               | Admin          |
+| `/dashboard/admin/articles/[id]` | Review article status and restore archives                                                                                    | Admin          |
+| `/dashboard/admin/members`       | Staff list: counts by role, search and filters, add people by email, change role, deactivate/remove, author pages and credits | Admin          |
+| `/dashboard/admin/taxonomy`      | Manage sections and categories; view tags                                                                                     | Admin          |
+| `/dashboard/admin/homepage`      | Curate lead, Featured News, and Read This                                                                                     | Admin          |
+| `/dashboard/admin/site`          | Edit allowlisted site information and the About page image                                                                    | Admin          |
+| `/dashboard/admin/audit`         | Review audit activity                                                                                                         | Admin          |
 
 Task 10's administrator contributor route was removed with the one-off credits change (2026-11-16): credits typed in the editor are the only way to credit someone without an account, and there is no contributor directory to administer.
 
@@ -250,3 +250,7 @@ The draft save bar shows **Preview article** to editors and administrators who c
 - `src/backend/public-media/serve-stored-image.ts`: shared GET/HEAD handler for the profile photo and About image routes (query rule, size cap, headers).
 - `src/backend/infrastructure/http/cache-control`: `NO_STORE` and `PUBLIC_IMAGE_CACHE` constants shared by route handlers.
 - `src/app/(dashboard)/dashboard/error.tsx` and `src/frontend/components/dashboard/draft-navigation-guard`: see the design-system section "Dashboard behaviour additions (2026-11-28)".
+
+## Author pages and credits in Members
+
+`AuthorPagePanel` is a closed section in each person's row, and it loads only when opened. Invited people need a page before it shows their credits. `AuthorCredits` shows two lists: one-off credits with the person's name, and credits already linked to their page. `CreditItem` shows one credit and loads every article that uses it. **Connect** appears only once they have all loaded, and loading starts again if the credit changes partway through. `useSafeRequest` is shared by the whole panel. It allows one change at a time, and after an unknown result it locks the panel's other changes until that same request gets a definite answer. A saved change refreshes the list, and its message appears only after the refresh, when the role controls have the current version.

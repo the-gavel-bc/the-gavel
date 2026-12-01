@@ -63,9 +63,9 @@ Browser security headers ship with the application (see [security](security-and-
 
 | Item                          | State                                            | Verified by                                                        |
 | ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------ |
-| Last applied hosted migration | `20261130060000` (per [STATUS.md](../STATUS.md)) | Owner's `supabase db push` and `migration list` output, 2026-11-30 |
+| Last applied hosted migration | `20261130090000` (per [STATUS.md](../STATUS.md)) | Owner's `supabase db push` and `migration list` output, 2026-12-01 |
 
-Three invited author page migrations are not applied: `20261130070000`, `20261130080000` and `20261130090000`. **Apply all three before merging the app changes that use them.** Without them, contributor search fails and every author page is `noindex`. The deployed app works with them. They create no pages and connect no credits by themselves. Do not create any pages until all three are applied.
+The three invited author page migrations (`20261130070000` to `20261130090000`) are applied. They created no pages and connected no credits. Administrators do both in Members, starting with one person who has agreed ([plan](superpowers/plans/2026-11-30-invited-author-pages.md#build-order)).
 
 Apply the pending migrations after they are reviewed and merged, with `pnpm supabase db push --dry-run`, then `pnpm supabase db push`, before or together with the deploy that needs them. The daily reader message cleanup needs `20261130030000`, which is applied.
 

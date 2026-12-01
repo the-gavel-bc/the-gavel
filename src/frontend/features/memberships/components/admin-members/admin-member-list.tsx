@@ -8,6 +8,7 @@ import type {
 } from "@/backend/memberships/member-directory/member-directory";
 import { staffRoleLabels } from "@/shared/memberships/staff-roles/staff-roles";
 import { MemberControls } from "./member-controls";
+import { AuthorPagePanel } from "../author-page/author-page-panel";
 import { ProfileModeration } from "./profile-moderation";
 import { AddPeopleForm } from "./add-people-form";
 import styles from "./admin-members.module.css";
@@ -51,6 +52,12 @@ export function AdminMemberList({
     });
     return `/dashboard/admin/members${query.size ? `?${query}` : ""}`;
   };
+  const pageHref = (number: number) =>
+    href(
+      filters.state,
+      filters.role ?? undefined,
+      number > 1 ? { page: String(number) } : undefined,
+    );
   const pills = [
     {
       label: "All",
@@ -180,6 +187,10 @@ export function AdminMemberList({
                 member={member}
                 isSelf={member.userId === currentUserId}
               />
+              <AuthorPagePanel
+                key={`${member.key}:${member.state}`}
+                member={member}
+              />
               {member.userId && (
                 <ProfileModeration
                   userId={member.userId}
@@ -190,16 +201,19 @@ export function AdminMemberList({
           ))}
         </ul>
       )}
-      {page.nextCursor && (
+      {(page.page > 1 || page.hasNext) && (
         <nav aria-label="Membership pages" className={styles.more}>
-          <Link
-            href={href(filters.state, filters.role ?? undefined, {
-              cursor: page.nextCursor,
-            })}
-            prefetch={false}
-          >
-            Next page
-          </Link>
+          {page.page > 1 && (
+            <Link href={pageHref(page.page - 1)} prefetch={false}>
+              Back
+            </Link>
+          )}
+          <span aria-current="page">Page {page.page}</span>
+          {page.hasNext && (
+            <Link href={pageHref(page.page + 1)} prefetch={false}>
+              Next
+            </Link>
+          )}
         </nav>
       )}
     </section>

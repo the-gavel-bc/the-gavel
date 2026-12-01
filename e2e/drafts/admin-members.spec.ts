@@ -78,7 +78,70 @@ test("administrator lists an email, the person claims it on sign-in, then role c
   ).toBeVisible();
 });
 
-test("author cannot view directory; bad cursor offers a reset", async ({
+test("administrator goes forward and back through pages without losing the filters", async ({
+  context,
+  page,
+}) => {
+  fixture.seedStaffPages();
+  const search = fixture.pagingSearch;
+  const person = (n: number) =>
+    page.getByText(`${search}${String(n).padStart(2, "0")}@bc.edu`).first();
+  const pages = page.getByRole("navigation", { name: "Membership pages" });
+  const back = pages.getByRole("link", { name: "Back" });
+  const next = pages.getByRole("link", { name: "Next" });
+  const onPage = async (number: number, first: number) => {
+    await expect(pages.getByText(`Page ${number}`)).toBeVisible();
+    await expect(person(first)).toBeVisible();
+    const url = new URL(page.url());
+    expect(url.searchParams.get("q")).toBe(search);
+    expect(url.searchParams.get("role")).toBe("author");
+    // Page links hold a page number, not anyone's email.
+    expect(url.searchParams.has("cursor")).toBe(false);
+  };
+  await setLocalSession(context, fixture.users.admin);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/dashboard/admin/members?role=author&q=${search}`);
+  await onPage(1, 1);
+  await expect(back).toHaveCount(0);
+  await next.click();
+  await onPage(2, 26);
+  // The new page opens at the top.
+  await expect(
+    page.getByRole("heading", { name: "Memberships" }),
+  ).toBeInViewport();
+  await expect(person(1)).toHaveCount(0);
+  for (const link of [back, next])
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  await next.click();
+  await onPage(3, 51);
+  await expect(next).toHaveCount(0);
+  await page.reload();
+  await onPage(3, 51);
+  await back.click();
+  await onPage(2, 26);
+  await back.focus();
+  await page.keyboard.press("Enter");
+  await onPage(1, 1);
+  await expect(back).toHaveCount(0);
+  await page.goBack();
+  await onPage(2, 26);
+
+  // A page that no longer exists shows the last one instead.
+  fixture.removeLastStaffPage();
+  await page.goto(`/dashboard/admin/members?role=author&q=${search}&page=3`);
+  await onPage(2, 26);
+  await expect(next).toHaveCount(0);
+  await expect(back).toBeVisible();
+});
+
+test("author cannot view directory; bad page offers a reset", async ({
   context,
   page,
 }) => {
@@ -86,7 +149,7 @@ test("author cannot view directory; bad cursor offers a reset", async ({
   await page.goto("/dashboard/admin/members");
   await expect(page.getByText("Administrator access required.")).toBeVisible();
   await setLocalSession(context, fixture.users.admin);
-  await page.goto("/dashboard/admin/members?cursor=bad");
+  await page.goto("/dashboard/admin/members?page=bad");
   await expect(page.getByText(/Unable to load memberships/)).toBeVisible();
   await page.getByRole("link", { name: "Reset filter" }).click();
   await expect(

@@ -8,13 +8,15 @@ import { localSupabase } from "../local-supabase/local-supabase";
 
 // Synthetic members, one per role, and articles in each workflow state, for
 // the role journey tests. IDs are reserved per Playwright project and suite.
-// The "inbox" suite gets the members and reader messages, but no articles.
+// The "inbox" suite gets the members and reader messages, but no articles. The
+// "credits" suite also gets an invited person and a typed credit to connect.
 export function roleFixture(
   project: string,
-  suite: "roles" | "inbox" = "roles",
+  suite: "roles" | "inbox" | "credits" = "roles",
 ) {
   const base =
-    (project === "mobile" ? 9720 : 9710) + (suite === "inbox" ? 20 : 0);
+    (project === "mobile" ? 9720 : 9710) +
+    { roles: 0, inbox: 20, credits: 40 }[suite];
   const users = {
     author: base + 1,
     other: base + 2,
@@ -26,6 +28,8 @@ export function roleFixture(
   const id = (n: number) =>
     `97000000-0000-0000-0000-${String(base * 100 + n).padStart(12, "0")}`;
   const userIds = Object.values(users).map(uuid);
+  // Has no membership until their first sign-in.
+  const invitedUser = base + 5;
   const quoted = (values: string[]) => values.map((v) => `'${v}'`).join(",");
   const prefix = `${suite}-${project}`;
   const readerEmail = `inbox-${project}@example.com`;
@@ -33,6 +37,14 @@ export function roleFixture(
   // n: 1 author draft (ready), 2 other author's article published by the
   // administrator, 3 author draft already in review.
   const articles = { draft: 1, published: 2, inReview: 3 };
+
+  const invited = {
+    name: `Invited Writer ${project}`,
+    // The same name with different capitals, so the two can be told apart.
+    credit: `invited writer ${project}`,
+    email: `invited-${project}@bc.edu`,
+    user: invitedUser,
+  };
 
   function sql(statement: string) {
     localSupabase();
@@ -83,7 +95,7 @@ export function roleFixture(
           when '${uuid(users.editor)}' then 'editor'::public.app_role else 'author'::public.app_role end,
           true,'${uuid(users.admin)}',now()
         from auth.users where id in (${quoted(userIds)});`);
-      if (suite === "roles")
+      if (suite !== "inbox")
         sql(`
         insert into public.sections(id,name,slug) values('${id(99)}','Role journeys ${project}','${prefix}');
         insert into public.articles(id,owner_profile_id,section_id,title,slug,content,status,published_at,published_by_profile_id,review_requested_at)
@@ -104,6 +116,22 @@ export function roleFixture(
           ('97100000-0000-0000-0000-' || lpad((${base} * 100 + n)::text,12,'0'))::uuid,'Synthetic photo','The Gavel'
         from generate_series(1,3) n;
       `);
+    },
+    invited,
+    /** Lists the person who has not signed in. Types their name as one credit,
+     * used on the published article and the one in review. */
+    seedCredit() {
+      sql(`insert into auth.users (id,instance_id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,encrypted_password,confirmation_token,recovery_token,email_change_token_new,email_change_token_current,email_change,phone_change,phone_change_token,reauthentication_token)
+          values('${uuid(invitedUser)}','00000000-0000-0000-0000-000000000000','authenticated','authenticated',
+            '${invited.email}',now(),'{"provider":"google","providers":["google"]}'::jsonb,'{}'::jsonb,now(),now(),'','','','','','','','','');
+        insert into private.membership_invitations(id,email,role,display_name)
+          values('${id(10)}','${invited.email}','author','${invited.name}');
+        insert into public.profiles(id,display_name,slug)
+          values('${id(11)}','${invited.credit}','${prefix}-typed');
+        insert into private.guest_credit_provenance(profile_id) values('${id(11)}');
+        insert into public.article_contributors(article_id,profile_id,contribution_role)
+          values('${id(articles.published)}','${id(11)}','writer'),
+            ('${id(articles.inReview)}','${id(11)}','writer');`);
     },
     readerEmail,
     /** Two open reader messages (the first holds text that must stay inert) and
@@ -142,6 +170,7 @@ export function roleFixture(
       } | null;
     },
     cleanup() {
+      const allUserIds = [...userIds, uuid(invitedUser)];
       const owned = `(select id from public.articles where section_id='${id(99)}')`;
       sql(`${lockAccountFixtureCleanup}
         delete from private.reader_messages where sender_email='${readerEmail}';
@@ -150,7 +179,9 @@ export function roleFixture(
         delete from public.media_assets where article_id in ${owned};
         delete from private.draft_write_receipts where actor_user_id in (${quoted(userIds)});
         delete from private.draft_write_limits where actor_user_id in (${quoted(userIds)});
-        ${clearAuditFixtureRows(`actor_user_id in (${quoted(userIds)}) or resource_id in ${owned}`)}
+        delete from private.profile_credit_links where credit_profile_id='${id(11)}';
+        delete from private.profile_write_receipts where actor_user_id in (${quoted(userIds)});
+        ${clearAuditFixtureRows(`actor_user_id in (${quoted(allUserIds)}) or resource_id in ${owned}`)}
         delete from public.article_revisions where article_id in ${owned};
         delete from public.article_contributors where article_id in ${owned};
         delete from private.media_cleanup_ledger where article_id in ${owned};
@@ -158,9 +189,13 @@ export function roleFixture(
         delete from private.article_id_registry where article_id in ${owned};
         delete from public.articles where section_id='${id(99)}';
         delete from public.sections where id='${id(99)}';
-        delete from public.memberships where user_id in (${quoted(userIds)});
+        delete from public.memberships where user_id in (${quoted(allUserIds)});
+        update private.membership_invitations set page_public=false where id='${id(10)}';
+        delete from public.profiles where id='${id(11)}' or auth_user_id='${uuid(invitedUser)}'
+          or id in (select profile_id from private.membership_invitations where id='${id(10)}');
+        delete from private.membership_invitations where id='${id(10)}';
         delete from public.profiles where id in (${quoted(userIds)});
-        delete from auth.users where id in (${quoted(userIds)});`);
+        delete from auth.users where id in (${quoted(allUserIds)});`);
     },
   };
 }

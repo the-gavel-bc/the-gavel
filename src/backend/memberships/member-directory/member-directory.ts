@@ -1,6 +1,4 @@
 import "server-only";
-import { decodeCursorEnvelope } from "@/shared/pagination/cursor-envelope/cursor-envelope";
-
 import { connection } from "next/server";
 import { z } from "zod";
 import { requireActiveMembership } from "@/backend/auth/access/access";
@@ -31,7 +29,12 @@ export type MemberSummary = {
   version: number;
   eligible: boolean;
 };
-export type MemberPage = { items: MemberSummary[]; nextCursor: string | null };
+export type MemberPage = {
+  items: MemberSummary[];
+  /** The page shown. Lower than requested if the list is now shorter. */
+  page: number;
+  hasNext: boolean;
+};
 export type StaffSummary = {
   administrators: number;
   editors: number;
@@ -45,18 +48,23 @@ export type MemberFilters = {
   search: string;
 };
 
+// list_staff returns at most 51 people and can only read forward.
+const MAX_ROWS = 51;
+// ponytail: reads every row up to the page shown, so page 40 takes 20 calls.
+// Add an offset or count to list_staff if there are ever over 1,000 people.
+const MAX_PAGE = 40;
 const pageSchema = z.strictObject({
   state: memberStateSchema.default("all"),
   role: memberRoleSchema.optional(),
   q: z.string().trim().max(100).optional(),
-  cursor: z.string().optional(),
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(1),
   pageSize: z.number().int().min(1).max(50).default(25),
 });
 export function normalizeMemberSearchParams(
   input: Record<string, string | string[] | undefined>,
 ): Record<string, string> {
   const result: Record<string, string> = {};
-  for (const key of ["state", "role", "q", "cursor"] as const) {
+  for (const key of ["state", "role", "q", "page"] as const) {
     const value = input[key];
     if (typeof value === "string") result[key] = value;
     else if (Array.isArray(value))
@@ -75,34 +83,6 @@ const rowSchema = z.object({
   edit_version: z.number().int().positive(),
   eligible: z.boolean(),
 });
-type Cursor = { version: 1; email: string; key: string };
-
-function encodeCursor(value: Omit<Cursor, "version">): string {
-  return Buffer.from(JSON.stringify({ version: 1, ...value })).toString(
-    "base64url",
-  );
-}
-
-function decodeCursor(value: string): Cursor | null {
-  try {
-    const cursor = decodeCursorEnvelope(value, 768);
-    if (!cursor) return null;
-    if (
-      Object.keys(cursor).length !== 3 ||
-      cursor.version !== 1 ||
-      typeof cursor.key !== "string" ||
-      cursor.key.length > 64 ||
-      typeof cursor.email !== "string" ||
-      cursor.email.length > 255 ||
-      cursor.email !== cursor.email.toLowerCase()
-    )
-      return null;
-    return cursor as Cursor;
-  } catch {
-    return null;
-  }
-}
-
 async function requireAdministrator() {
   await connection();
   const access = await requireActiveMembership();
@@ -115,25 +95,33 @@ export async function listMembers(input: unknown): Promise<MemberPage> {
   const parsed = pageSchema.safeParse(input);
   if (!parsed.success) throw new Error("Invalid membership list request.");
   const { state, pageSize, role, q } = parsed.data;
-  const cursor = parsed.data.cursor ? decodeCursor(parsed.data.cursor) : null;
-  if (parsed.data.cursor !== undefined && !cursor)
-    throw new Error("Invalid membership list request.");
   const client = await requireAdministrator();
   try {
-    const { data, error } = await client.rpc("list_staff", {
-      p_limit: pageSize + 1,
-      p_state: state,
-      p_role: role,
-      p_search: q || undefined,
-      p_after_email: cursor?.email,
-      p_after_key: cursor?.key,
-    });
-    if (error) throw error;
-    const rows = z
-      .array(rowSchema)
-      .max(pageSize + 1)
-      .parse(data);
-    const items = rows.slice(0, pageSize).map((row) => ({
+    // One extra row shows whether there is a next page.
+    const wanted = parsed.data.page * pageSize + 1;
+    const rows: z.infer<typeof rowSchema>[] = [];
+    while (rows.length < wanted) {
+      const limit = Math.min(MAX_ROWS, wanted - rows.length);
+      const last = rows.at(-1);
+      const { data, error } = await client.rpc("list_staff", {
+        p_limit: limit,
+        p_state: state,
+        p_role: role,
+        p_search: q || undefined,
+        p_after_email: last?.email.toLowerCase(),
+        p_after_key: last?.key,
+      });
+      if (error) throw error;
+      const batch = z.array(rowSchema).max(limit).parse(data);
+      rows.push(...batch);
+      if (batch.length < limit) break;
+    }
+    const page = Math.min(
+      parsed.data.page,
+      Math.max(1, Math.ceil(rows.length / pageSize)),
+    );
+    const start = (page - 1) * pageSize;
+    const items = rows.slice(start, start + pageSize).map((row) => ({
       key: row.key,
       userId: row.user_id,
       invitationId: row.invitation_id,
@@ -144,13 +132,10 @@ export async function listMembers(input: unknown): Promise<MemberPage> {
       version: row.edit_version,
       eligible: row.eligible,
     }));
-    const last = items.at(-1);
     return {
       items,
-      nextCursor:
-        rows.length > pageSize && last
-          ? encodeCursor({ email: last.email.toLowerCase(), key: last.key })
-          : null,
+      page,
+      hasNext: page < MAX_PAGE && rows.length > start + pageSize,
     };
   } catch {
     throw new Error("Unable to load memberships.");
