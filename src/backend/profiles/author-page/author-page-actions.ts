@@ -103,12 +103,11 @@ export async function listAuthorCreditsAction(
 ): Promise<CreditList> {
   const parsed = creditListQuerySchema.safeParse(query);
   if (!parsed.success) return fail("invalid_input");
-  const { personId, view, query: search, after } = parsed.data;
+  const { personId, view, after } = parsed.data;
   return asAdministrator(creditListSchema, (client) =>
     client.rpc("list_author_credits", {
       p_user_id: personId,
       p_view: view,
-      ...(search === null ? {} : { p_query: search }),
       ...(after ? { p_after_name: after.name, p_after_id: after.id } : {}),
     }),
   );

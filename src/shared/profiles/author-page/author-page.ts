@@ -65,14 +65,11 @@ export const invitedPageChangeSchema = z.union([
 export type InvitedPageChange = z.infer<typeof invitedPageChangeSchema>;
 
 // personId is a member's user ID, or the ID of an invitation with a page.
-export const creditListQuerySchema = z
-  .strictObject({
-    personId: uuid,
-    view: z.enum(["suggested", "search", "connected"]),
-    query: z.string().trim().min(1).max(120).nullable(),
-    after: z.strictObject({ name, id: uuid }).nullable(),
-  })
-  .refine((value) => (value.view === "search") === (value.query !== null));
+export const creditListQuerySchema = z.strictObject({
+  personId: uuid,
+  view: z.enum(["suggested", "connected"]),
+  after: z.strictObject({ name, id: uuid }).nullable(),
+});
 export type CreditListQuery = z.infer<typeof creditListQuerySchema>;
 const creditSummary = z.strictObject({
   id: uuid,

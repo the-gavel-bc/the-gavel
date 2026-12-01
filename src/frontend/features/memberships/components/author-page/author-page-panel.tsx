@@ -9,12 +9,8 @@ import {
 } from "@/backend/profiles/author-page/author-page-actions";
 import { Button } from "@/frontend/components/ui/button/button";
 import { useConfirm } from "@/frontend/components/ui/confirm-dialog/use-confirm";
-import type {
-  CreditSummary,
-  InvitedPage,
-} from "@/shared/profiles/author-page/author-page";
+import type { InvitedPage } from "@/shared/profiles/author-page/author-page";
 import { AuthorCredits } from "./author-credits";
-import { CreditReview } from "./credit-review";
 import { failureMessages, useSafeRequest } from "./use-safe-request";
 import styles from "./author-page.module.css";
 import moderation from "../admin-members/admin-members.module.css";
@@ -47,12 +43,6 @@ export function AuthorPagePanel({
   const [message, setMessage] = useState("");
   // An earlier success must not stay beside a later failure.
   const request = useSafeRequest(() => setMessage(""));
-  // One step at a time: a review replaces everything else in the panel.
-  const [reviewing, setReviewing] = useState<{
-    credit: CreditSummary;
-    connected: boolean;
-  } | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
   const status = useRef<HTMLParagraphElement>(null);
   const summary = useRef<HTMLElement>(null);
 
@@ -71,12 +61,6 @@ export function AuthorPagePanel({
     };
     // A role change above this panel also changes the invitation's version.
   }, [opened, invitationId, member.version, revision]);
-  // Back returns to the button that opened the review, once it is visible.
-  useEffect(() => {
-    if (reviewing) return;
-    opener.current?.focus();
-    opener.current = null;
-  }, [reviewing]);
   // The control that was used may be gone, so move focus to the result.
   useEffect(() => {
     if (message) status.current?.focus();
@@ -84,8 +68,6 @@ export function AuthorPagePanel({
 
   function refresh(text: string) {
     request.clear();
-    opener.current = null;
-    setReviewing(null);
     setMessage(text);
     setRevision((value) => value + 1);
     startRefresh(() => router.refresh());
@@ -168,8 +150,7 @@ export function AuthorPagePanel({
               {refreshing ? "Saved. Updating this list…" : message}
             </p>
           )}
-          {/* Hidden, not removed, so a search is still there after a review. */}
-          <div className={styles.overview} hidden={Boolean(reviewing)}>
+          <div className={styles.overview}>
             {invitationId &&
               (failed ? (
                 <div role="alert">
@@ -252,34 +233,14 @@ export function AuthorPagePanel({
             {showCredits && (
               <AuthorCredits
                 personId={personId}
+                personName={name}
                 canConnect={canConnect}
                 request={request}
                 revision={revision}
-                onReview={(credit, connected, button) => {
-                  opener.current = button;
-                  request.clear();
-                  setMessage("");
-                  setReviewing({ credit, connected });
-                }}
                 onChanged={refresh}
               />
             )}
           </div>
-          {reviewing && (
-            <CreditReview
-              key={reviewing.credit.id}
-              credit={reviewing.credit}
-              personId={personId}
-              personName={name}
-              connected={reviewing.connected || !canConnect}
-              request={request}
-              onChanged={refresh}
-              onClose={() => {
-                request.clear();
-                setReviewing(null);
-              }}
-            />
-          )}
           {request.working && <p role="status">{request.working}</p>}
           {request.failure && (
             <div role="alert" className={styles.problem}>

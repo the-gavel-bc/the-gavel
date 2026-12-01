@@ -60,10 +60,9 @@ const disconnect: CreditCommand = {
   creditId: id(4),
   requestId: id(6),
 };
-const search: CreditListQuery = {
+const list: CreditListQuery = {
   personId: id(1),
-  view: "search",
-  query: " Jane ",
+  view: "suggested",
   after: { name: "Jane", id: id(4) },
 };
 const reply = (data: unknown) =>
@@ -84,7 +83,7 @@ const creditReply = (connected: boolean) => ({
 const every = () => [
   readInvitedPageAction(id(1)),
   changeInvitedPageAction(create),
-  listAuthorCreditsAction(search),
+  listAuthorCreditsAction(list),
   listCreditArticlesAction({ creditId: id(4), afterId: null }),
   changeAuthorCreditAction(connect),
 ];
@@ -115,9 +114,11 @@ it("refuses bad input before checking access", async () => {
       personInformed: false,
     } as unknown as InvitedPageCommand),
     changeInvitedPageAction({ ...remove, reuse: true } as InvitedPageCommand),
-    listAuthorCreditsAction({ ...search, query: null }),
-    listAuthorCreditsAction({ ...search, view: "suggested" }),
-    listAuthorCreditsAction({ ...search, query: "  " }),
+    listAuthorCreditsAction({ ...list, personId: "bad" }),
+    listAuthorCreditsAction({
+      ...list,
+      view: "search",
+    } as unknown as CreditListQuery),
     listCreditArticlesAction({ creditId: "bad", afterId: null }),
     changeAuthorCreditAction({ ...connect, expectedVersion: "old" }),
     changeAuthorCreditAction({
@@ -190,11 +191,10 @@ it("reads pages, credits and articles with only the needed filters", async () =>
     items: [{ id: id(4), displayName: "Jane", articleCount: 2 }],
   };
   reply(credits);
-  expect(await listAuthorCreditsAction(search)).toEqual(credits);
+  expect(await listAuthorCreditsAction(list)).toEqual(credits);
   expect(mocks.rpc).toHaveBeenLastCalledWith("list_author_credits", {
     p_user_id: id(1),
-    p_view: "search",
-    p_query: "Jane",
+    p_view: "suggested",
     p_after_name: "Jane",
     p_after_id: id(4),
   });
@@ -202,7 +202,6 @@ it("reads pages, credits and articles with only the needed filters", async () =>
   await listAuthorCreditsAction({
     personId: id(1),
     view: "connected",
-    query: null,
     after: null,
   });
   expect(mocks.rpc).toHaveBeenLastCalledWith("list_author_credits", {
