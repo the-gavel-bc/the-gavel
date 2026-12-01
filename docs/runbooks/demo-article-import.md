@@ -29,3 +29,15 @@ order by a.title;
 ```
 
 The article_main_images columns and ledger columns above match the migrations; the query itself has not been run against production.
+
+## Move the demo's News articles into News
+
+The import put the demo's national and international News articles in Features → Outside of BC, because Gavel had no News section then. On 2026-11-30 the owner moved those 17 articles to News (12 to National and 5 to International) and renamed the Features categories to On-Campus and Off-Campus. The categories' web addresses did not change. They used [this one-time script](../../scripts/content-updates/2026-11-30-news-articles.sql) in the production Supabase SQL editor, after a new backup and a successful test run. Checks of the public site then found all 17 articles in the right places and both new names. **Do not run the script again.** It is kept as a record.
+
+It is not a migration, because it only changed production content. New databases still get `On Campus` and `Outside of BC` from `20261112020000_live_site_taxonomy.sql`. The rule against renaming or deleting Outside of BC matches that name, so it stopped covering the category once it was renamed.
+
+Later that day, the owner moved the five imported articles still in Features to News: three to On-Campus, one to National and one to International. They then deleted On-Campus and Off-Campus from Features in the dashboard, leaving Authentic Eagles as its only category. The two old category addresses redirect to Features. When checked afterward, these 22 imported articles were in News: 13 in National, 6 in International and 3 in On-Campus.
+
+When checked before the move, `the-unprecedented-redistricting-of-u-s-states-0705ee` had no main photo. The owner asked to move it anyway and add one later. The limits in the section above apply until then.
+
+Leave `scripts/demo-import/taxonomy-map.json` as it is. Changing it would make a later import report these articles as changed. With the current map, articles that were already imported and have not changed are still skipped. On production, the import refuses new demo articles mapped to either deleted Features category with `unknown category`. Decide where those articles should go before importing them.
