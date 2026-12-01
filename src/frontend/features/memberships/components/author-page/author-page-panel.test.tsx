@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
 import { AuthorPagePanel } from "./author-page-panel";
+import { loadReview } from "./credit-review";
 
 const invitationId = "90000000-0000-0000-0000-000000000005";
 const userId = "90000000-0000-0000-0000-000000000006";
@@ -48,6 +49,7 @@ const noPage = {
 const withPage = { ...noPage, version: 4, slug: "jane-doe" };
 const credit = { id: "c1", displayName: "J. Doe", articleCount: 2 };
 const v1 = "a".repeat(64);
+const v2 = "b".repeat(64);
 const article = (id: string) => ({
   id,
   title: `Story ${id}`,
@@ -92,6 +94,14 @@ async function open(person: Person = invited) {
   );
   return user;
 }
+const review = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Review J. Doe, 2 articles",
+    }),
+  );
+  return screen.findByText("All 2 articles loaded.");
+};
 const confirmRemoval = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(
     within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -254,4 +264,161 @@ it("connects only after every article is loaded and confirmed, with the erasure 
   expect(
     await screen.findByText("“J. Doe” now links to Jane Doe’s page."),
   ).toHaveFocus();
+});
+
+it("locks everything after an unknown result until that exact request is retried", async () => {
+  mocks.credit
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ ok: false, code: "unavailable" })
+    .mockResolvedValueOnce({ ok: false, code: "conflict" });
+  const user = await open(member);
+  await review(user);
+  await user.click(screen.getByRole("checkbox"));
+  await user.click(connectButton());
+  const retry = await screen.findByRole("button", {
+    name: "Retry the same request",
+  });
+  expect(connectButton()).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByRole("checkbox")).toBeDisabled();
+  const calls = mocks.articles.mock.calls.length;
+  for (const name of ["Connect credit", "Back"])
+    await user.click(screen.getByRole("button", { name }));
+  expect(mocks.articles).toHaveBeenCalledTimes(calls);
+  expect(connectButton()).toBeVisible();
+  expect(mocks.credit).toHaveBeenCalledOnce();
+
+  await user.click(retry);
+  expect(retry).toBeVisible();
+  expect(retry).toHaveFocus();
+  await user.click(retry);
+  expect(await screen.findByRole("alert")).toHaveTextContent("review it again");
+  expect(mocks.credit).toHaveBeenCalledTimes(3);
+  const [first, second, third] = mocks.credit.mock.calls.map(([c]) => c);
+  expect(second).toEqual(first);
+  expect(third).toEqual(first);
+  expect(screen.getByRole("button", { name: "Reload" })).toHaveFocus();
+  expect(connectButton()).not.toHaveAttribute("aria-disabled");
+});
+
+it("keeps the retry button when the page details fail to reload", async () => {
+  mocks.page.mockResolvedValue({ ok: false, code: "unavailable" });
+  const user = userEvent.setup();
+  const { rerender } = render(<AuthorPagePanel member={invited} />);
+  await user.click(
+    screen.getByText("Author page and credits", { selector: "summary" }),
+  );
+  await user.click(await screen.findByRole("checkbox"));
+  await user.click(screen.getByRole("button", { name: "Create page" }));
+  await screen.findByRole("button", { name: "Retry the same request" });
+  mocks.read.mockRejectedValue(new Error("offline"));
+  rerender(<AuthorPagePanel member={{ ...invited, version: 4 }} />);
+  await user.click(
+    await screen.findByRole("button", { name: "Reload author page" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Retry the same request" }),
+  ).toBeVisible();
+});
+
+it("shows one step at a time, and Back returns to the same search and button", async () => {
+  mocks.list.mockImplementation(async ({ view }) =>
+    listing(view === "search" ? [credit] : []),
+  );
+  const user = await open(member);
+  await user.type(await screen.findByRole("searchbox"), "Doe{Enter}");
+  await review(user);
+  expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Connected credits" }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(screen.getByRole("searchbox")).toHaveValue("Doe");
+  expect(screen.getByRole("button", { name: /^Review J. Doe/ })).toHaveFocus();
+  // Clearing the search brings the suggestions back.
+  await user.clear(screen.getByRole("searchbox"));
+  expect(
+    await screen.findByRole("heading", { name: "Same name" }),
+  ).toBeVisible();
+});
+
+it("lets inactive members be checked and disconnected, but not connected", async () => {
+  mocks.list.mockResolvedValue(listing([credit]));
+  mocks.credit.mockResolvedValue({ ok: true });
+  const user = await open({ ...member, state: "inactive" });
+  const view = { name: "View articles for J. Doe, 2 articles" };
+  await user.click(await screen.findByRole("button", view));
+  await screen.findByText("All 2 articles loaded.");
+  expect(mocks.list).toHaveBeenCalledTimes(1);
+  expect(mocks.list).toHaveBeenCalledWith(
+    expect.objectContaining({ view: "connected" }),
+  );
+  expect(screen.queryByRole("search")).not.toBeInTheDocument();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Connect credit" }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  expect(screen.getByRole("button", view)).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: /^Disconnect J. Doe/ }));
+  const dialog = screen.getByRole("alertdialog");
+  expect(dialog).toHaveTextContent("plain text on 2 articles");
+  await user.click(within(dialog).getByRole("button", { name: "Disconnect" }));
+  expect(await screen.findByText("“J. Doe” is disconnected.")).toHaveFocus();
+});
+
+it("ignores a slow older search and appends further pages in order", async () => {
+  const slow: { finish: (value: unknown) => void } = { finish: () => {} };
+  mocks.list.mockImplementation(({ query, after }) => {
+    if (query === "old")
+      return new Promise((resolve) => (slow.finish = resolve));
+    if (query !== "new") return Promise.resolve(listing([]));
+    return Promise.resolve(
+      after
+        ? listing([{ ...credit, id: "n2", displayName: "Second" }])
+        : listing([{ ...credit, id: "n1", displayName: "First" }], true),
+    );
+  });
+  const user = await open(member);
+  const box = await screen.findByRole("searchbox");
+  await user.type(box, "old{Enter}");
+  await user.clear(box);
+  await user.type(box, "new{Enter}");
+  await screen.findByText("First");
+  slow.finish(listing([{ ...credit, id: "o1", displayName: "Stale" }]));
+  await user.click(screen.getByRole("button", { name: /^Show more/ }));
+  await screen.findByText("Second");
+  expect(screen.getByText("First")).toBeVisible();
+  expect(screen.queryByText("Stale")).not.toBeInTheDocument();
+  expect(mocks.list).toHaveBeenLastCalledWith({
+    personId: userId,
+    view: "search",
+    query: "new",
+    after: { name: "First", id: "n1" },
+  });
+  expect(
+    screen.getByRole("heading", { name: "Results for “new”" }),
+  ).toHaveFocus();
+});
+
+it("starts a review again when the credit changes part way through", async () => {
+  mocks.articles
+    .mockReset()
+    .mockResolvedValueOnce(articles(v1, ["1"], 2, true))
+    .mockResolvedValueOnce(articles(v2, ["9"], 2))
+    .mockResolvedValueOnce(articles(v2, ["1"], 2, true))
+    .mockResolvedValueOnce(articles(v2, ["9"], 2));
+  const result = await loadReview("c1");
+  expect(result?.version).toBe(v2);
+  expect(result?.articles.map(({ id }) => id)).toEqual(["1", "9"]);
+});
+
+it("never offers a partial review", async () => {
+  // Fewer articles than the total, every time.
+  mocks.articles.mockReset().mockResolvedValue(articles(v1, ["1"], 2));
+  expect(await loadReview("c1")).toBeNull();
+  expect(mocks.articles).toHaveBeenCalledTimes(3);
+  mocks.articles
+    .mockReset()
+    .mockResolvedValue({ ok: false, code: "forbidden" });
+  expect(await loadReview("c1")).toBeNull();
 });
