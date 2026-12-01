@@ -136,7 +136,7 @@ export function MemberControls({
       if (
         !(await confirm({
           title: "Remove from the staff list?",
-          message: `${member.email} will not get access when they sign in.`,
+          message: `${member.email} will not get access when they sign in. If they have an author page, it will be removed and its credits disconnected.`,
           confirmLabel: "Remove",
           cancelLabel: "Cancel",
           danger: true,

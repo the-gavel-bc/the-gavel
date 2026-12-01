@@ -8,6 +8,7 @@ import type {
 } from "@/backend/memberships/member-directory/member-directory";
 import { staffRoleLabels } from "@/shared/memberships/staff-roles/staff-roles";
 import { MemberControls } from "./member-controls";
+import { AuthorPagePanel } from "../author-page/author-page-panel";
 import { ProfileModeration } from "./profile-moderation";
 import { AddPeopleForm } from "./add-people-form";
 import styles from "./admin-members.module.css";
@@ -179,6 +180,10 @@ export function AdminMemberList({
                 key={`${member.key}:${member.state}:${member.version}:${member.role}`}
                 member={member}
                 isSelf={member.userId === currentUserId}
+              />
+              <AuthorPagePanel
+                key={`${member.key}:${member.state}`}
+                member={member}
               />
               {member.userId && (
                 <ProfileModeration

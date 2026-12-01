@@ -8,6 +8,7 @@ import {
   readInvitedPageAction,
 } from "@/backend/profiles/author-page/author-page-actions";
 import { Button } from "@/frontend/components/ui/button/button";
+import { useConfirm } from "@/frontend/components/ui/confirm-dialog/use-confirm";
 import type {
   CreditSummary,
   InvitedPage,
@@ -33,6 +34,7 @@ export function AuthorPagePanel({
   const router = useRouter();
   const createId = useId();
   const [refreshing, startRefresh] = useTransition();
+  const { confirm, confirmDialog } = useConfirm();
   const invitationId = member.state === "invited" ? member.invitationId : null;
   const personId = invitationId ?? member.userId;
   const name = member.displayName ?? member.email;
@@ -117,6 +119,33 @@ export function AuthorPagePanel({
       () => refreshPage(`${name} now has a public author page.`),
     );
   }
+  async function remove() {
+    if (
+      !page ||
+      !invitationId ||
+      request.blocked ||
+      !(await confirm({
+        title: `Remove ${name}’s author page?`,
+        message:
+          "Readers will no longer be able to open the page, and its credits will be disconnected. Names on articles stay as plain text. Their invitation does not change.",
+        confirmLabel: "Remove page",
+        cancelLabel: "Keep page",
+        danger: true,
+      }))
+    )
+      return;
+    const command = {
+      kind: "remove" as const,
+      invitationId,
+      expectedVersion: page.version,
+      requestId: crypto.randomUUID(),
+    };
+    void request.run(
+      "Removing author page…",
+      () => changeInvitedPageAction(command),
+      () => refreshPage(`${name}’s author page was removed.`),
+    );
+  }
 
   if (!personId) return null;
   const canConnect = member.state !== "inactive";
@@ -170,6 +199,14 @@ export function AuthorPagePanel({
                       they sign in.
                     </span>
                   </span>
+                  <Button
+                    variant="danger"
+                    className={styles.quiet}
+                    aria-disabled={request.blocked || undefined}
+                    onClick={() => void remove()}
+                  >
+                    Remove page
+                  </Button>
                 </div>
               ) : (
                 <section aria-labelledby={createId}>
@@ -263,6 +300,7 @@ export function AuthorPagePanel({
           )}
         </div>
       )}
+      {confirmDialog}
     </details>
   );
 }

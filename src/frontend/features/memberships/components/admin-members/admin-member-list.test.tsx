@@ -6,6 +6,7 @@ vi.mock("@/backend/memberships/member-command/member-actions", () => ({
 vi.mock("@/backend/memberships/invitation-command/invitation-actions", () => ({
   manageInvitationAction: vi.fn(),
 }));
+vi.mock("@/backend/profiles/author-page/author-page-actions", () => ({}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
@@ -61,6 +62,9 @@ it("starts on the All pill with counts and links a name to that person's activit
     screen.getByText("Not signed in yet", { selector: "span" }),
   ).toBeVisible();
   expect(screen.getByLabelText("Role for new@bc.edu")).toHaveValue("author");
+  expect(
+    screen.getByText("Author page and credits", { selector: "summary" }),
+  ).toBeVisible();
   expect(screen.queryByText("Membership activity")).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Next page" })).toHaveAttribute(
     "href",
