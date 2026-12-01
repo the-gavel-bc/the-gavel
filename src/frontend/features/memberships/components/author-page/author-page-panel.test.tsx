@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
 import { AuthorPagePanel } from "./author-page-panel";
-import { loadReview } from "./credit-review";
+import { loadReview } from "./load-review";
 
 const invitationId = "90000000-0000-0000-0000-000000000005";
 const userId = "90000000-0000-0000-0000-000000000006";
