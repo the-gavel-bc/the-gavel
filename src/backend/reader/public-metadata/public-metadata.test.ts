@@ -74,3 +74,34 @@ it("excludes invalid/unavailable and continuation variants without stale canonic
   }
   expect(excludedMetadata("Search articles").twitter).toBeNull();
 });
+
+it("keeps an author page out of search engines until it is listed", () => {
+  const page = (listed: boolean) =>
+    publicArchiveMetadata({
+      kind: "ok",
+      archive: {
+        title: "Sam Lee",
+        href: "/authors/sam-lee",
+        section: null,
+        category: null,
+        isLetters: false,
+      },
+      author: {
+        displayName: "Sam Lee",
+        slug: "sam-lee",
+        biography: null,
+        photoUrl: null,
+      },
+      listed,
+      items: [],
+      nextCursor: null,
+      continuation: false,
+    });
+  expect(page(false)).toMatchObject({
+    title: "Sam Lee",
+    robots: { index: false, follow: true },
+    openGraph: null,
+  });
+  expect(page(true).robots).not.toMatchObject({ index: false });
+  expect(page(true).alternates?.canonical).toContain("/authors/sam-lee");
+});

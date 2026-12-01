@@ -275,6 +275,18 @@ A credit can be connected only if it is active, used on an article and has no ac
 
 Connecting and disconnecting add `profile.credit_connected` and `profile.credit_disconnected` audit events for the page. Their details include only the credit's ID. When a member's account is erased, each connected credit becomes "Gavel contributor" with an `erased-` address. Its name and address are also replaced in the saved `create_guest_author` result, its `demo_import_profiles` row and marker are deleted, and the link is removed. This cannot be undone.
 
+## Invited author pages
+
+Migrations `20261130070000_invited_author_pages.sql`, `20261130080000_invited_author_page_commands.sql` and `20261130090000_invited_author_page_takeover.sql` add `profile_id` and `page_public` to `private.membership_invitations`. The page is a separate profile with no account, so it can never pass an access check. Only a live invitation can have a public page. A public page can belong to only one invitation. `profile_id` stays after a page is removed, so an administrator can reuse it.
+
+`private.is_public_author_page(profile_id)` is the only public page rule, and replaces `has_public_author_page`. The profile must be active and not hidden. A profile with an account needs an active membership. A profile without one needs an invitation with `page_public` set.
+
+A trigger on invitations covers every way they can end. Removing a page or ending the invitation makes the page private and deletes its credit links. At the first sign-in, `claim_invitation` gives the account the same profile, so its address, name and links stay. The role comes from the invitation. Correcting the name on an invitation also updates its public page, but not its address. A page gets the next available address, such as `jane-doe-2`, because there is no proof that a credit's address was never public.
+
+If the account already has a profile, it keeps that profile. The page becomes one of its credits, and its links move with it. The app should never reach this case, so there is no redirect from the page's old address.
+
+Creating and removing pages add `profile.page_created` and `profile.page_removed` audit events. They include the invitation's ID, not a name or email. A creation event also records that the person was told first and whether a page was reused. Removing a page does not add an event for each credit it disconnects. Removing an invitation adds only the invitation event. Account erasure also anonymizes any page for the same email or user that was never taken over, and the credits connected to it.
+
 ## Reader messages
 
 Migrations `20261130010000_reader_messages.sql` and `20261130020000_reader_inbox.sql` add `private.reader_messages`: type, sender name and email, subject, message, a unique request ID from the form, a version, when it arrived, and when it was closed (null while open). It stores no IP address, user agent or account. RLS is on and no role has grants, including `service_role`. It is used only through the [functions](api-contracts.md#reader-messages).

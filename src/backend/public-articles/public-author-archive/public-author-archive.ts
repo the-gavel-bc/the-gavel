@@ -31,6 +31,8 @@ export type PublicAuthorArchiveResult =
   | Extract<PublicArchiveResult, { kind: "notFound" | "unavailable" }>
   | (Extract<PublicArchiveResult, { kind: "ok" | "invalid" }> & {
       author: PublicAuthor;
+      /** False before the person's first sign-in, so search engines skip it. */
+      listed: boolean;
     });
 
 export async function getPublicAuthorArchive(
@@ -41,7 +43,8 @@ export async function getPublicAuthorArchive(
   try {
     // Always use the anonymous active-only policy, even for signed-in owners.
     // Membership and Auth linkage do not belong in a public profile projection.
-    const { data, error } = await createPublicReaderClient()
+    const client = createPublicReaderClient();
+    const { data, error } = await client
       .from("profiles")
       .select("display_name,slug,biography,photo_updated_at")
       .eq("slug", authorSlug)
@@ -52,6 +55,11 @@ export async function getPublicAuthorArchive(
     const profile = profileSchema.safeParse(data);
     if (!profile.success || profile.data.slug !== authorSlug)
       return { kind: "unavailable" };
+    // Readers still see the page if this fails, but search engines skip it.
+    const listing = await client.rpc("is_author_page_listed", {
+      p_slug: authorSlug,
+    });
+    const listed = !listing.error && listing.data === true;
     const author: PublicAuthor = {
       displayName: profile.data.display_name,
       slug: profile.data.slug,
@@ -71,7 +79,7 @@ export async function getPublicAuthorArchive(
       cursor !== undefined &&
       (typeof cursor !== "string" || cursor.length < 1 || cursor.length > 1024)
     )
-      return { kind: "invalid", archive, author };
+      return { kind: "invalid", archive, author, listed };
     const result = await listPublicArticles({
       scope: { kind: "author", slug: author.slug },
       limit: 12,
@@ -79,12 +87,13 @@ export async function getPublicAuthorArchive(
     });
     if (result.kind !== "ok")
       return result.kind === "invalid"
-        ? { kind: "invalid", archive, author }
+        ? { kind: "invalid", archive, author, listed }
         : { kind: "unavailable" };
     return {
       kind: "ok",
       archive,
       author,
+      listed,
       items: result.items,
       nextCursor: result.nextCursor,
       continuation: cursor !== undefined,

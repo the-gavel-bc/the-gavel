@@ -243,3 +243,66 @@ test("deactivated members have a plain byline and no public author page", async 
     main.getByText("Second paragraph.", { exact: false }),
   ).toHaveCount(0);
 });
+
+test("an invited person's page works before sign-in, unlisted, until it is removed", async ({
+  browser,
+}, info) => {
+  const email = `${prefix}-invited@bc.edu`;
+  const invitation = id(401);
+  // The empty profile becomes the page, and the typed credit is connected to it.
+  sql(`insert into private.membership_invitations(id,email,role,display_name,profile_id,page_public)
+      values('${invitation}','${email}','author','Empty Writer ${project}','${id(303)}',true);
+    insert into private.profile_credit_links(credit_profile_id,page_profile_id) values('${id(302)}','${id(303)}');`);
+  const context = await browser.newContext({
+    ...info.project.use,
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    const main = page.getByRole("main");
+    const path = `/authors/${prefix}-empty`;
+    await page.goto(`/articles/${prefix}-story-3`);
+    // The byline keeps its published name, but opens the person's page.
+    await main
+      .getByRole("link", { name: `Guest Writer ${project}`, exact: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+      `Empty Writer ${project}`,
+    );
+    await expect(
+      main.getByRole("link", { name: new RegExp(`${prefix} story`) }).first(),
+    ).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex.*follow/,
+    );
+    await expect(page.getByText(email)).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+    ).toBe(false);
+    const sitemap = await context.request.get("/sitemap.xml");
+    expect(sitemap.status()).toBe(200);
+    expect(await sitemap.text()).not.toContain(path);
+
+    sql(
+      `update private.membership_invitations set removed_at=now() where id='${invitation}';`,
+    );
+    expect((await page.goto(path))?.status()).toBe(404);
+    await page.goto(`/articles/${prefix}-story-3`);
+    await expect(
+      main.getByText(`Guest Writer ${project}`).first(),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("link", { name: `Guest Writer ${project}` }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+    sql(`delete from private.profile_credit_links where credit_profile_id='${id(302)}';
+      delete from private.membership_invitations where id='${invitation}';`);
+  }
+});

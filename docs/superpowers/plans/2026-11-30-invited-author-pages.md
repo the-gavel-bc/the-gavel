@@ -1,6 +1,6 @@
 # Plan: author pages for invited members
 
-Status: **approved by the owner on 2026-11-30, with every recommendation below.** Slice 1 is built but not applied; nothing is live. This changes how accounts and public profiles work, so its migrations need review by another maintainer.
+Status: **approved by the owner on 2026-11-30, with every recommendation below.** Slice 1 (credit links) is live, but the dashboard does not use it yet. Slice 2 (pages before sign-in) is built but not applied. No pages exist, and no credits are connected. This changes how accounts and public profiles work, so its migrations need review by another maintainer.
 
 ## Problem
 
@@ -144,3 +144,12 @@ After someone signs in, edit each article they are credited on. Remove the typed
 ## Verification notes
 
 **Slice 1, database (2026-11-30):** account erasure had to clear names outside the profile too. The saved reply of whoever typed a credit and the demo import's list both keep the name. A code review found a possible deadlock with saving an article. A race test failed with the old lock and passes with the fix. On 5,000 synthetic articles, the first version took about 22 ms for 12 cards, compared with 2 ms before. JIT caused most of the difference. Changing the helpers' cost estimates seemed to fix it, but the slowdown came back straight after a reset, when tables have no statistics. Turning off JIT for four functions fixed it, and timings matched after two resets. One of the first deliberate mistakes was not caught: a review that ignored roles. After stronger tests and more mistakes, all 25 were caught. Through the real API, a visitor and an author were refused, and an administrator could review, connect and disconnect a credit. The Members screens are part of slice 3, so no one can use this in the dashboard yet.
+
+**Slice 2, pages before sign-in (2026-11-30):**
+
+- **Changed from the plan:** there is no redirect for an account that already has a profile. Profiles are always created with a membership, and members cannot be invited, so the app should never reach this case. If it does, the page becomes a credit on the account's profile. New pages always get their own address, such as `jane-doe-2`, because there is no proof that older credits' addresses were never public.
+- **Invitations:** they can end in three database functions, plus account erasure. One trigger handles all of them, so a new way to end one cannot leave its page public.
+- **Erasure:** it also had to cover pages that nobody took over, including one from an earlier invitation.
+- **Deploy order:** the deployed app refuses unknown fields from `search_contributors`, so the new label has its own function.
+- **Problems found:** removing a page that never existed failed because every receipt needs a profile. The new rule also ran for every article's owner before the address was checked. On 5,000 synthetic articles, that made an author page take 68 ms. Checking the address first made it 11 ms, and a missing author's page took 2.5 ms instead of 20.
+- **Tests:** the first deliberate mistakes showed two missing cases: connecting a credit to a removed page, and reusing a page that had an account. All 28 mistakes are now caught. Race tests cover the first sign-in against removing the page, removing the invitation, connecting a credit and saving an article.

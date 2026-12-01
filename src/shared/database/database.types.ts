@@ -802,6 +802,16 @@ export type Database = {
         Args: { p_display_name: string; p_request_id: string };
         Returns: Json;
       };
+      create_invited_author_page: {
+        Args: {
+          p_expected_version: number;
+          p_invitation_id: string;
+          p_person_informed: boolean;
+          p_request_id: string;
+          p_reuse?: boolean;
+        };
+        Returns: Json;
+      };
       create_taxonomy: {
         Args: {
           p_kind: string;
@@ -892,6 +902,10 @@ export type Database = {
       };
       get_admin_homepage_curation: {
         Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      get_invited_author_page: {
+        Args: { p_invitation_id: string };
         Returns: Json;
       };
       get_media_cleanup_backlog: {
@@ -994,6 +1008,7 @@ export type Database = {
         Args: { p_entries: Json; p_request_id: string };
         Returns: Json;
       };
+      is_author_page_listed: { Args: { p_slug: string }; Returns: boolean };
       list_admin_taxonomy: {
         Args: { p_after_id?: string; p_kind: string; p_limit?: number };
         Returns: {
@@ -1204,6 +1219,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      remove_invited_author_page: {
+        Args: {
+          p_expected_version: number;
+          p_invitation_id: string;
+          p_request_id: string;
+        };
+        Returns: Json;
+      };
       remove_own_profile_photo: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -1314,6 +1337,7 @@ export type Database = {
         }[];
       };
       search_contributors: { Args: { p_query: string }; Returns: Json };
+      search_credit_people: { Args: { p_query: string }; Returns: Json };
       search_public_articles: {
         Args: { p_cursor?: Json; p_limit?: number; p_query: string };
         Returns: Json;

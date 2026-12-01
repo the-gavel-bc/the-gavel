@@ -167,6 +167,9 @@ export function publicArchiveMetadata(
     return excludedMetadata("Archive temporarily unavailable");
   if (result.kind === "invalid" || result.continuation)
     return excludedMetadata(result.archive.title, result.kind === "ok");
+  // This person has not signed in yet. Their articles can still be followed.
+  if ("listed" in result && !result.listed)
+    return excludedMetadata(result.archive.title, true);
   return publicPageMetadata({
     title: result.archive.title,
     path: result.archive.href,
