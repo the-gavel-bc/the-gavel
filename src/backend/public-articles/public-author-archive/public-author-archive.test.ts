@@ -5,10 +5,13 @@ const mocks = vi.hoisted(() => ({
   eq: vi.fn(),
   single: vi.fn(),
   list: vi.fn(),
+  rpc: vi.fn(),
 }));
 vi.mock(
   "@/backend/infrastructure/supabase/public-reader/public-reader",
-  () => ({ createPublicReaderClient: () => ({ from: mocks.from }) }),
+  () => ({
+    createPublicReaderClient: () => ({ from: mocks.from, rpc: mocks.rpc }),
+  }),
 );
 vi.mock("../article-list/article-list", () => ({
   listPublicArticles: mocks.list,
@@ -27,6 +30,7 @@ beforeEach(() => {
   mocks.eq.mockReturnValue({ eq: mocks.eq, maybeSingle: mocks.single });
   mocks.single.mockResolvedValue({ data: profile, error: null });
   mocks.list.mockResolvedValue({ kind: "ok", items: [], nextCursor: null });
+  mocks.rpc.mockResolvedValue({ data: true, error: null });
 });
 it("projects only public active profile fields and supports empty guest archives", async () => {
   expect(await getPublicAuthorArchive("guest-writer")).toMatchObject({
@@ -130,4 +134,26 @@ it("rejects repeated, empty and oversized cursors before list calls", async () =
       kind: "invalid",
     });
   expect(mocks.list).not.toHaveBeenCalled();
+});
+
+it("lists a page only when that is confirmed, and always shows it", async () => {
+  expect(await getPublicAuthorArchive("guest-writer")).toMatchObject({
+    kind: "ok",
+    listed: true,
+  });
+  expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("is_author_page_listed", {
+    p_slug: "guest-writer",
+  });
+  for (const reply of [
+    { data: false, error: null },
+    { data: null, error: null },
+    { data: true, error: { message: "private" } },
+  ]) {
+    mocks.rpc.mockResolvedValue(reply);
+    expect(await getPublicAuthorArchive("guest-writer")).toMatchObject({
+      kind: "ok",
+      listed: false,
+      author: { displayName: "Guest Writer" },
+    });
+  }
 });
