@@ -31,6 +31,7 @@ $$, $$
     'public.get_public_site_about_image()',
     'public.get_public_site_about_image_meta()',
     'public.get_public_site_navigation()',
+    'public.is_author_page_listed(text)',
     'public.list_public_articles(text,text,text,integer,jsonb)',
     'public.list_public_sitemap_articles(timestamp with time zone,uuid,integer)',
     'public.resolve_taxonomy_redirect(text)',
