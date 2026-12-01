@@ -37,7 +37,7 @@ it("starts on the All pill with counts and links a name to that person's activit
       filters={{ state: "all", role: null, search: "" }}
       summary={summary}
       currentUserId="90000000-0000-0000-0000-000000000004"
-      page={{ items: [person], nextCursor: "safe-cursor" }}
+      page={{ items: [person], page: 1, hasNext: true }}
     />,
   );
   const pills = screen.getByRole("navigation", { name: "Filter people" });
@@ -66,10 +66,11 @@ it("starts on the All pill with counts and links a name to that person's activit
     screen.getByText("Author page and credits", { selector: "summary" }),
   ).toBeVisible();
   expect(screen.queryByText("Membership activity")).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Next page" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
     "href",
-    "/dashboard/admin/members?cursor=safe-cursor",
+    "/dashboard/admin/members?page=2",
   );
+  expect(screen.queryByRole("link", { name: "Back" })).not.toBeInTheDocument();
 });
 
 it("marks the active pill and keeps the search in every pill", () => {
@@ -78,7 +79,7 @@ it("marks the active pill and keeps the search in every pill", () => {
       filters={{ state: "invited", role: null, search: "new" }}
       summary={summary}
       currentUserId="x"
-      page={{ items: [person], nextCursor: null }}
+      page={{ items: [person], page: 1, hasNext: false }}
     />,
   );
   const pills = screen.getByRole("navigation", { name: "Filter people" });
@@ -97,8 +98,44 @@ it("says so when nobody matches", () => {
       filters={{ state: "all", role: null, search: "zz" }}
       summary={summary}
       currentUserId="x"
-      page={{ items: [], nextCursor: null }}
+      page={{ items: [], page: 1, hasNext: false }}
     />,
   );
   expect(screen.getByText("No one matches this filter.")).toBeVisible();
+});
+
+it("goes back and forward without losing the filters and search", () => {
+  const list = (page: number, hasNext: boolean) => (
+    <AdminMemberList
+      filters={{ state: "active", role: "author", search: "jane" }}
+      summary={summary}
+      currentUserId="x"
+      page={{ items: [person], page, hasNext }}
+    />
+  );
+  const base = "/dashboard/admin/members?state=active&role=author&q=jane";
+  const { rerender } = render(list(3, true));
+  const pages = within(
+    screen.getByRole("navigation", { name: "Membership pages" }),
+  );
+  expect(pages.getByText("Page 3")).toHaveAttribute("aria-current", "page");
+  expect(pages.getByRole("link", { name: "Back" })).toHaveAttribute(
+    "href",
+    `${base}&page=2`,
+  );
+  expect(pages.getByRole("link", { name: "Next" })).toHaveAttribute(
+    "href",
+    `${base}&page=4`,
+  );
+  // The first page has the plain address, and the last page has no Next.
+  rerender(list(2, false));
+  expect(pages.getByRole("link", { name: "Back" })).toHaveAttribute(
+    "href",
+    base,
+  );
+  expect(pages.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+  rerender(list(1, false));
+  expect(
+    screen.queryByRole("navigation", { name: "Membership pages" }),
+  ).not.toBeInTheDocument();
 });

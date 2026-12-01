@@ -52,6 +52,12 @@ export function AdminMemberList({
     });
     return `/dashboard/admin/members${query.size ? `?${query}` : ""}`;
   };
+  const pageHref = (number: number) =>
+    href(
+      filters.state,
+      filters.role ?? undefined,
+      number > 1 ? { page: String(number) } : undefined,
+    );
   const pills = [
     {
       label: "All",
@@ -195,16 +201,19 @@ export function AdminMemberList({
           ))}
         </ul>
       )}
-      {page.nextCursor && (
+      {(page.page > 1 || page.hasNext) && (
         <nav aria-label="Membership pages" className={styles.more}>
-          <Link
-            href={href(filters.state, filters.role ?? undefined, {
-              cursor: page.nextCursor,
-            })}
-            prefetch={false}
-          >
-            Next page
-          </Link>
+          {page.page > 1 && (
+            <Link href={pageHref(page.page - 1)} prefetch={false}>
+              Back
+            </Link>
+          )}
+          <span aria-current="page">Page {page.page}</span>
+          {page.hasNext && (
+            <Link href={pageHref(page.page + 1)} prefetch={false}>
+              Next
+            </Link>
+          )}
         </nav>
       )}
     </section>

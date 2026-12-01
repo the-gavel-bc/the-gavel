@@ -231,7 +231,11 @@
   flex-basis: 100%;
 }
 .more {
-  text-align: center;
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
 }
 @media (max-width: 48rem) {
   .person {

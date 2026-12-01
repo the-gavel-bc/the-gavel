@@ -38,7 +38,11 @@ beforeEach(() => {
     role: "administrator",
     userId: "90000000-0000-0000-0000-000000000004",
   });
-  mocks.list.mockResolvedValue({ items: [], nextCursor: null });
+  mocks.list.mockResolvedValue({
+    items: [],
+    page: 1,
+    hasNext: false,
+  });
   mocks.summary.mockResolvedValue({
     administrators: 1,
     authors: 0,
@@ -69,11 +73,11 @@ it("renders native filter and safe empty state", async () => {
   expect(mocks.list).toHaveBeenCalledWith({ state: "invited" });
 });
 
-it("offers a safe reset after invalid filter or cursor", async () => {
+it("offers a safe reset after invalid filter or page", async () => {
   mocks.list.mockRejectedValueOnce(
     new Error("Invalid membership list request."),
   );
-  render(await Page({ searchParams: Promise.resolve({ cursor: "bad" }) }));
+  render(await Page({ searchParams: Promise.resolve({ page: "bad" }) }));
   expect(screen.getByRole("alert")).toHaveTextContent(
     "Unable to load memberships.",
   );
