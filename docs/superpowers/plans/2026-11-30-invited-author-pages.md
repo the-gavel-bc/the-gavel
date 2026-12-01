@@ -1,6 +1,6 @@
 # Plan: author pages for invited members
 
-Status: **approved by the owner on 2026-11-30, with every recommendation below.** Slice 1 (credit links) is live, but the dashboard does not use it yet. Slice 2 (pages before sign-in) is built but not applied. No pages exist, and no credits are connected. This changes how accounts and public profiles work, so its migrations need review by another maintainer.
+Status: **approved by the owner on 2026-11-30, with every recommendation below.** Slices 1 (credit links) and 2 (pages before sign-in) are live. Slice 3 (Members screens) is built. Slice 4 (live setup) has not started. No live pages are known to exist, and no live credits are known to be connected. This changes how accounts and public profiles work, so its migrations need review by another maintainer.
 
 ## Problem
 
@@ -153,3 +153,10 @@ After someone signs in, edit each article they are credited on. Remove the typed
 - **Deploy order:** the deployed app refuses unknown fields from `search_contributors`, so the new label has its own function.
 - **Problems found:** removing a page that never existed failed because every receipt needs a profile. The new rule also ran for every article's owner before the address was checked. On 5,000 synthetic articles, that made an author page take 68 ms. Checking the address first made it 11 ms, and a missing author's page took 2.5 ms instead of 20.
 - **Tests:** the first deliberate mistakes showed two missing cases: connecting a credit to a removed page, and reusing a page that had an account. All 28 mistakes are now caught. Race tests cover the first sign-in against removing the page, removing the invitation, connecting a credit and saving an article.
+
+**Slice 3, Members screens (2026-12-01):** no migration was needed.
+
+- **Problems found:** creating a page raises the invitation's version. The "page created" message appeared before the list had refreshed, so changing the role straight away could fail or lose the new choice. The message now waits for the refresh. In the other direction, a role change left the open panel with an old version, so removing the page would conflict. The panel now reloads when the version changes. Opening a review could also hide the only retry button.
+- **Simplified:** the owner found the first design bloated and daunting. It is now an overview and a separate review step. Every confirmation and warning is still there. Two older problems on the page were also fixed: the selected filter's label was the same color as its background, and the remove button was cut off at 320 px.
+- **Browser test:** it uses the real local API on desktop and mobile. An administrator creates a page at the normal width. At 320 px, mostly by keyboard, they review and connect a credit. It also covers contributor search, disconnecting, removing and reusing a page, the first sign-in, and blocked roles.
+- **Still to do:** a person has not tested this with a screen reader. Try it with one person who has agreed before using it for anyone else.

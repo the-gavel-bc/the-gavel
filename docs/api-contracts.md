@@ -371,7 +371,7 @@ The service-only `sweep_orphan_guest_credits` RPC deletes up to 100 qualifying 3
 
 ## Author credit links
 
-Only active administrators with an eligible identity and active profile can run these functions ([ADR 0018](decisions/0018-author-credit-links.md)). Others get `forbidden` before anything is looked up. The dashboard does not use them yet. All of them return `{ok: false, code}` on failure.
+Only active administrators with an eligible identity and active profile can run these functions ([ADR 0018](decisions/0018-author-credit-links.md)). Others get `forbidden` before anything is looked up. The Members page uses them through `author-page-actions.ts`. Those actions check access and input first. If the result is unknown or the reply is not recognized, they return `unavailable`, and only the same request may be sent again. All of them return `{ok: false, code}` on failure.
 
 | Function                                                                  | Behavior                                                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -386,7 +386,7 @@ In public results, a connected credit keeps its published name and uses its page
 
 ## Invited author pages
 
-Only active administrators can run the first three functions. Others get `forbidden` before anything is looked up. The dashboard does not use these three yet.
+Only active administrators can run the first three functions. Others get `forbidden` before anything is looked up. The Members page uses all three through the same actions as author credit links.
 
 | Function                                                                                          | Behavior                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

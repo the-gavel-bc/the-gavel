@@ -24,7 +24,7 @@ Success means readers can reliably discover and read articles, approved members 
 - Homepage groups for News, Features, Opinions, Culture, Sports, and Allston–Brighton.
 - Published article pages with title, owner/writer credits, publication date (set by the editor, defaulting to the day it is published, never in the future), main graphic and credit, rich article body, contributor credits, author biography, categories, tags, same-section related stories, search, and recent stories.
 - Section, category, tag, author, search, and Letter to the Editor archive pages with pagination.
-- Public author pages with biography, optional profile image, and published articles. Administrators will be able to connect older credits to members' pages, and give invited people a page before they first sign in (approved 2026-11-30; not live). See the [plan](superpowers/plans/2026-11-30-invited-author-pages.md).
+- Public author pages with biography, optional profile image, and published articles. In Members, administrators can connect older credits to a person's page, and give invited people a page before they first sign in (approved 2026-11-30). See the [plan](superpowers/plans/2026-11-30-invited-author-pages.md).
 - About page containing publication history and mission.
 - Letter to the Editor archive plus a separate How to Submit page.
 - Search across published titles, descriptions, bodies, writers, sections, categories, and tags.

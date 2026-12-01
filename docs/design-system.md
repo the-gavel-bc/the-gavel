@@ -152,6 +152,8 @@ Desk fixes (2026-11-14): destructive actions use an outlined red style (`Button 
 
 Desk directories (2026-11-16): Memberships and Taxonomy share `admin-list` styles (toolbar card, card rows, state badges), matching the article lists. Desk timestamps are shown in Eastern time with an "ET" label.
 
+Members author pages (2026-12-01): one step at a time, with one filled button at most. The overview has the page link, connected credits and one search, which starts with credits that have the same name. Reviewing a credit replaces the overview with one question, and Back returns to the same search and button. The panel is flat, with lines only between rows, and less important actions look like links. Nothing is ever selected in advance. Creating a page or connecting a credit needs a checked confirmation. The warning that a name can be permanently erased appears above that checkbox, not only in a dialog. Buttons that are not ready use `aria-disabled`, so they keep keyboard focus, and have a forced-colors style. After a change is saved, focus moves to the result.
+
 Homepage curation (2026-11-17): the desk page mirrors the public homepage with a lead slot and two rows of four cards (image, title, left and right arrows, remove), dashed tiles for empty slots, a sticky save bar, and a horizontal library of published stories with search and arrow paging. Buttons add stories, remove picks, and reorder picks within a row. Dragging also moves picks across groups. Button moves are announced in a polite live region.
 
 ## Images: upload and display sizes
