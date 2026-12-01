@@ -1,0 +1,257 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({
+  read: vi.fn(),
+  page: vi.fn(),
+  list: vi.fn(),
+  articles: vi.fn(),
+  credit: vi.fn(),
+  refresh: vi.fn(),
+}));
+vi.mock("@/backend/profiles/author-page/author-page-actions", () => ({
+  readInvitedPageAction: mocks.read,
+  changeInvitedPageAction: mocks.page,
+  listAuthorCreditsAction: mocks.list,
+  listCreditArticlesAction: mocks.articles,
+  changeAuthorCreditAction: mocks.credit,
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: mocks.refresh }),
+}));
+import { AuthorPagePanel } from "./author-page-panel";
+
+const invitationId = "90000000-0000-0000-0000-000000000005";
+const userId = "90000000-0000-0000-0000-000000000006";
+type Person = Parameters<typeof AuthorPagePanel>[0]["member"];
+const invited: Person = {
+  invitationId,
+  userId: null,
+  displayName: "Jane Doe",
+  email: "jane@bc.edu",
+  state: "invited",
+  version: 3,
+};
+const member: Person = {
+  ...invited,
+  invitationId: null,
+  userId,
+  state: "active",
+};
+const noPage = {
+  ok: true,
+  version: 3,
+  displayName: "Jane Doe",
+  slug: null,
+  hasFormerPage: false,
+};
+const withPage = { ...noPage, version: 4, slug: "jane-doe" };
+const credit = { id: "c1", displayName: "J. Doe", articleCount: 2 };
+const v1 = "a".repeat(64);
+const article = (id: string) => ({
+  id,
+  title: `Story ${id}`,
+  status: "published",
+  roles: ["writer"],
+});
+const articles = (
+  version: string,
+  ids: string[],
+  total = ids.length,
+  hasMore = false,
+) => ({
+  ok: true,
+  displayName: "J. Doe",
+  version,
+  total,
+  hasMore,
+  items: ids.map(article),
+});
+const listing = (items: unknown[], hasMore = false) => ({
+  ok: true,
+  hasMore,
+  items,
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.read.mockResolvedValue(noPage);
+  mocks.list.mockImplementation(async ({ view }) =>
+    listing(view === "suggested" ? [credit] : []),
+  );
+  mocks.articles.mockResolvedValue(articles(v1, ["1", "2"]));
+});
+
+async function open(person: Person = invited) {
+  const user = userEvent.setup();
+  render(<AuthorPagePanel member={person} />);
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(mocks.list).not.toHaveBeenCalled();
+  await user.click(
+    screen.getByText("Author page and credits", { selector: "summary" }),
+  );
+  return user;
+}
+const confirmRemoval = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(
+    within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "Remove page",
+    }),
+  );
+const connectButton = () =>
+  screen.getByRole("button", { name: "Connect credit" });
+
+it("creates a page only after the administrator says the person was told", async () => {
+  mocks.page.mockResolvedValue({ ok: true });
+  const user = await open();
+  const create = await screen.findByRole("button", {
+    name: "Create page",
+  });
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(mocks.list).not.toHaveBeenCalled();
+  await user.click(create);
+  expect(mocks.page).not.toHaveBeenCalled();
+
+  mocks.read.mockResolvedValue(withPage);
+  await user.click(screen.getByRole("checkbox", { name: /I told Jane Doe/ }));
+  await user.click(create);
+  expect(mocks.page).toHaveBeenCalledWith({
+    kind: "create",
+    invitationId,
+    expectedVersion: 3,
+    requestId: expect.any(String),
+    personInformed: true,
+    reuse: false,
+  });
+  expect(
+    await screen.findByText("Jane Doe now has a public author page."),
+  ).toHaveFocus();
+  expect(
+    await screen.findByRole("link", { name: /View author page/ }),
+  ).toHaveAttribute("href", "/authors/jane-doe");
+  expect(mocks.refresh).toHaveBeenCalledOnce();
+  // A later failure replaces this message.
+  mocks.page.mockResolvedValue({ ok: false, code: "conflict" });
+  await user.click(screen.getByRole("button", { name: "Remove page" }));
+  await confirmRemoval(user);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Reload");
+  expect(screen.queryByText(/now has a public/)).not.toBeInTheDocument();
+  // Invited people's credits are looked up by their invitation.
+  expect(mocks.list).toHaveBeenCalledWith(
+    expect.objectContaining({ personId: invitationId, view: "suggested" }),
+  );
+});
+
+it("reuses an earlier page only when chosen, and explains a missing name", async () => {
+  mocks.read.mockResolvedValue({ ...noPage, hasFormerPage: true });
+  mocks.page.mockResolvedValue({ ok: false, code: "name_required" });
+  const user = await open();
+  const reuse = await screen.findByRole("checkbox", { name: /earlier page/ });
+  expect(reuse).not.toBeChecked();
+  await user.click(screen.getByRole("checkbox", { name: /I told/ }));
+  await user.click(reuse);
+  await user.click(screen.getByRole("button", { name: "Create page" }));
+  expect(mocks.page).toHaveBeenCalledWith(
+    expect.objectContaining({ reuse: true }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Add this person's name first",
+  );
+  await user.click(screen.getByRole("button", { name: "Reload" }));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(
+    screen.getByText("Author page and credits", { selector: "summary" }),
+  ).toHaveFocus();
+  // A reload clears both choices.
+  for (const box of await screen.findAllByRole("checkbox"))
+    expect(box).not.toBeChecked();
+});
+
+it("removes a page only after a warning about its credits", async () => {
+  mocks.read.mockResolvedValue(withPage);
+  mocks.page.mockResolvedValue({ ok: true });
+  const user = await open();
+  const remove = await screen.findByRole("button", {
+    name: "Remove page",
+  });
+  await user.click(remove);
+  const dialog = screen.getByRole("alertdialog");
+  expect(dialog).toHaveTextContent("its credits will be disconnected");
+  await user.click(within(dialog).getByRole("button", { name: "Keep page" }));
+  expect(mocks.page).not.toHaveBeenCalled();
+  await user.click(remove);
+  await confirmRemoval(user);
+  await waitFor(() =>
+    expect(mocks.page).toHaveBeenCalledWith({
+      kind: "remove",
+      invitationId,
+      expectedVersion: 4,
+      requestId: expect.any(String),
+    }),
+  );
+});
+
+it("uses the new version after the person's role changes above the panel", async () => {
+  mocks.read.mockResolvedValue(withPage);
+  mocks.page.mockResolvedValue({ ok: true });
+  const user = userEvent.setup();
+  const { rerender } = render(<AuthorPagePanel member={invited} />);
+  await user.click(
+    screen.getByText("Author page and credits", { selector: "summary" }),
+  );
+  await screen.findByRole("button", { name: "Remove page" });
+  mocks.read.mockResolvedValue({ ...withPage, version: 5 });
+  rerender(<AuthorPagePanel member={{ ...invited, version: 5 }} />);
+  await waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(2));
+  await user.click(screen.getByRole("button", { name: "Remove page" }));
+  await confirmRemoval(user);
+  await waitFor(() =>
+    expect(mocks.page).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "remove", expectedVersion: 5 }),
+    ),
+  );
+});
+
+it("connects only after every article is loaded and confirmed, with the erasure warning", async () => {
+  mocks.credit.mockResolvedValue({ ok: true });
+  let finish: (value: unknown) => void = () => {};
+  mocks.articles
+    .mockResolvedValueOnce(articles(v1, ["1"], 2, true))
+    .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  const user = await open(member);
+  expect(mocks.read).not.toHaveBeenCalled();
+  await user.click(
+    await screen.findByRole("button", { name: /^Review J. Doe/ }),
+  );
+  expect(
+    screen.getByRole("heading", { name: "Are these Jane Doe’s articles?" }),
+  ).toHaveFocus();
+  expect(connectButton()).toHaveAttribute("aria-disabled", "true");
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  finish(articles(v1, ["2"], 2));
+  await screen.findByText("All 2 articles loaded.");
+  expect(mocks.articles).toHaveBeenLastCalledWith({
+    creditId: "c1",
+    afterId: "1",
+  });
+  expect(screen.getByText("permanently erased")).toBeVisible();
+  expect(screen.getByRole("link", { name: /Story 2/ })).toHaveAttribute(
+    "href",
+    "/dashboard/articles/2",
+  );
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  await user.click(connectButton());
+  expect(mocks.credit).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("checkbox"));
+  await user.click(connectButton());
+  expect(mocks.credit).toHaveBeenCalledWith({
+    kind: "connect",
+    personId: userId,
+    creditId: "c1",
+    expectedVersion: v1,
+    requestId: expect.any(String),
+  });
+  expect(
+    await screen.findByText("“J. Doe” now links to Jane Doe’s page."),
+  ).toHaveFocus();
+});
