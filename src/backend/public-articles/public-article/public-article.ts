@@ -46,8 +46,7 @@ const articleSchema = z.strictObject({
     displayName: text(120, 1),
     slug: slug.nullable(),
     biography: text(5000).nullable(),
-    photoUrl: z.string().nullable().optional(),
-    // Returned by the database so the page needs no second read for the photo.
+    // Still returned by the database; the reader page no longer uses it.
     photoUpdatedAt: z
       .string()
       .refine((value) => !Number.isNaN(Date.parse(value)))
@@ -106,16 +105,8 @@ export async function getPublicArticle(
     if (result.data.kind === "ok") {
       // The database already removes image names; this is a second layer.
       stripImageNames(result.data.article.content);
-      const owner = result.data.article.owner;
-      const { photoUpdatedAt } = owner;
-      delete owner.photoUpdatedAt;
-      const photoUrl =
-        photoUpdatedAt === undefined
-          ? await ownerPhotoUrl(owner.slug)
-          : photoUpdatedAt && owner.slug
-            ? `/api/public/profiles/${owner.slug}/photo?v=${Date.parse(photoUpdatedAt)}`
-            : null;
-      if (photoUrl) owner.photoUrl = photoUrl;
+      // Biographies come from the byline's profiles, not the owner's photo.
+      delete result.data.article.owner.photoUpdatedAt;
     }
     return result.data;
   } catch {
@@ -138,25 +129,6 @@ function stripImageNames(node: unknown): void {
   else if (record.type === "doc" || "document" in record) {
     // The content root wraps the document node.
     stripImageNames((record as { document?: unknown }).document);
-  }
-}
-
-// Fallback for a database that predates photoUpdatedAt; a missing photo just means no picture.
-async function ownerPhotoUrl(ownerSlug: string | null) {
-  if (!ownerSlug) return null;
-  try {
-    const { data } = await createPublicReaderClient()
-      .from("profiles")
-      .select("photo_updated_at")
-      .eq("slug", ownerSlug)
-      .eq("active", true)
-      .maybeSingle();
-    const at = data?.photo_updated_at ? Date.parse(data.photo_updated_at) : NaN;
-    return Number.isNaN(at)
-      ? null
-      : `/api/public/profiles/${ownerSlug}/photo?v=${at}`;
-  } catch {
-    return null;
   }
 }
 

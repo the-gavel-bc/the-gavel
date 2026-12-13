@@ -11,7 +11,7 @@ export type ReaderArticle = {
   publishedAt: string;
   content: DraftDocument | null;
   section: Taxonomy;
-  owner: Person & { biography: string | null; photoUrl?: string | null };
+  owner: Person & { biography: string | null };
   categories: Taxonomy[];
   tags: Taxonomy[];
   contributors: (Person & {
@@ -27,6 +27,24 @@ export type ReaderArticle = {
   /** When the correction was added or last changed; drives "Updated". */
   correctedAt?: string | null;
 };
+
+type Credited = {
+  owner: Person;
+  contributors: (Person & { role: string; displayOrder: number })[];
+};
+
+/**
+ * The byline: credited writers in order, or the owner when none are credited.
+ * The header, the end-of-article biographies and share metadata all use it.
+ */
+export function bylinePeople<T extends Credited>(
+  article: T,
+): (T["owner"] | T["contributors"][number])[] {
+  const writers = article.contributors
+    .filter((person) => person.role === "writer")
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+  return writers.length ? writers : [article.owner];
+}
 
 export type ArticleImageUrl = (articleId: string, assetId: string) => string;
 

@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getPublicArticleForRequest } from "@/backend/public-articles/public-article/public-article";
 import { getArticleContext } from "@/backend/public-articles/article-context/article-context";
+import { getBylineAuthors } from "@/backend/public-articles/byline-authors/byline-authors";
 import { ReaderArticleFrame } from "@/frontend/features/reader/components/reader-article-frame/reader-article-frame";
 import styles from "@/frontend/features/reader/components/reader-article-frame/reader-article-frame.module.css";
 type Props = { params: Promise<{ slug: string }> };
@@ -34,6 +35,11 @@ export default async function ArticlePage({ params }: Props) {
       </div>
     );
   const article = result.article;
-  const related = await getArticleContext(article.id, article.section.slug);
-  return <ReaderArticleFrame article={article} related={related} />;
+  const [related, authors] = await Promise.all([
+    getArticleContext(article.id, article.section.slug),
+    getBylineAuthors(article),
+  ]);
+  return (
+    <ReaderArticleFrame article={article} related={related} authors={authors} />
+  );
 }

@@ -60,10 +60,8 @@ it("uses stored article slug, current public image path and public authors only"
   expect(result.openGraph).toMatchObject({
     type: "article",
     publishedTime: article.publishedAt,
-    authors: [
-      "https://gavel.example/authors/frozen-author",
-      "https://gavel.example/authors/writer",
-    ],
+    // Only the byline: the owner is not credited, so not listed.
+    authors: ["https://gavel.example/authors/writer"],
     images: [
       {
         url: `https://gavel.example/api/public/articles/${article.id}/media/${article.mainImage!.id}`,
@@ -74,6 +72,11 @@ it("uses stored article slug, current public image path and public authors only"
     ],
   });
   expect(JSON.stringify(result)).not.toMatch(/storage|service_role|auth_user/);
+});
+it("lists the owner as author only when no writer is credited", () => {
+  expect(publicArticleMetadata(article).openGraph).toMatchObject({
+    authors: ["https://gavel.example/authors/frozen-author"],
+  });
 });
 it("falls back to excerpt and text summary without inventing media", () => {
   const result = publicArticleMetadata({

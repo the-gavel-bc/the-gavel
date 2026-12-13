@@ -6,6 +6,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   context: vi.fn(),
+  authors: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
@@ -15,6 +16,9 @@ vi.mock("@/backend/public-articles/public-article/public-article", () => ({
 }));
 vi.mock("@/backend/public-articles/article-context/article-context", () => ({
   getArticleContext: mocks.context,
+}));
+vi.mock("@/backend/public-articles/byline-authors/byline-authors", () => ({
+  getBylineAuthors: mocks.authors,
 }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 import Page, { generateMetadata } from "./page";
@@ -82,6 +86,14 @@ const article = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.context.mockResolvedValue([]);
+  mocks.authors.mockResolvedValue([
+    {
+      displayName: "Writer Name",
+      slug: "writer-name",
+      biography: "Writer biography",
+      photoUrl: "/api/public/profiles/writer-name/photo?v=1",
+    },
+  ]);
   mocks.read.mockResolvedValue({ kind: "ok", article });
 });
 it("resolves missing, draft and archived projections with notFound before reading related content", async () => {
@@ -132,7 +144,19 @@ it("renders semantic article, attribution, authorized media, safe body and scope
     "href",
     "/tags/student-life",
   );
-  expect(screen.getByText("Public biography", { exact: false })).toBeVisible();
+  // The end of the article describes the writer, never the owner.
+  expect(
+    screen.getByRole("heading", { name: "About Writer Name" }),
+  ).toBeVisible();
+  expect(screen.getByText("Writer biography")).toBeVisible();
+  expect(
+    screen.getByRole("img", { name: "Photo of Writer Name" }),
+  ).toHaveAttribute("src", "/api/public/profiles/writer-name/photo?v=1");
+  expect(
+    screen.getByRole("link", { name: "More from Writer Name" }),
+  ).toHaveAttribute("href", "/authors/writer-name");
+  expect(screen.queryByText("Public biography", { exact: false })).toBeNull();
+  expect(mocks.authors).toHaveBeenCalledWith(article);
   const image = screen.getByRole("img", { name: "Campus scene" });
   expect(image).toHaveAttribute(
     "src",
@@ -164,11 +188,12 @@ it("omits empty optional groups rather than fabricating a byline, biography or i
       owner: { ...article.owner, biography: null },
     },
   });
+  mocks.authors.mockResolvedValue([]);
   render(await Page({ params }));
   expect(screen.queryByText("Written by")).not.toBeInTheDocument();
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("heading", { name: /About Owner/ }),
+    screen.queryByRole("heading", { name: /^About / }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("heading", { name: "Keep reading" }),

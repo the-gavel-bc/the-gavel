@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   access: vi.fn(),
   read: vi.fn(),
+  authors: vi.fn(async () => []),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
@@ -20,6 +21,9 @@ vi.mock("@/backend/auth/access/access", () => ({
 }));
 vi.mock("@/backend/articles/article-preview/article-preview", () => ({
   getEditorialArticlePreview: mocks.read,
+}));
+vi.mock("@/backend/public-articles/byline-authors/byline-authors", () => ({
+  getBylineAuthors: mocks.authors,
 }));
 vi.mock("@/backend/infrastructure/env/server/server", () => ({
   getServerEnv: () => ({ SITE_URL: "https://gavel.example" }),
@@ -133,6 +137,10 @@ it("keeps readable content visible when a body image is missing", async () => {
   expect(
     screen.getByRole("heading", { name: "Private preview" }),
   ).toBeVisible();
+  // Previews describe the byline people, like the public page.
+  expect(mocks.authors).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "Private preview" }),
+  );
   expect(screen.getByText("Saved text")).toBeVisible();
   expect(screen.getByText("Some draft images are unavailable.")).toBeVisible();
   expect(screen.getByText("Saved caption")).toBeVisible();
