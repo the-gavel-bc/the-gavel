@@ -28,6 +28,24 @@ export type ReaderArticle = {
   correctedAt?: string | null;
 };
 
+type Credited = {
+  owner: Person;
+  contributors: (Person & { role: string; displayOrder: number })[];
+};
+
+/**
+ * The byline: credited writers in order, or the owner when none are credited.
+ * The header, the end-of-article biographies and share metadata all use it.
+ */
+export function bylinePeople<T extends Credited>(
+  article: T,
+): (T["owner"] | T["contributors"][number])[] {
+  const writers = article.contributors
+    .filter((person) => person.role === "writer")
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+  return writers.length ? writers : [article.owner];
+}
+
 export type ArticleImageUrl = (articleId: string, assetId: string) => string;
 
 export const publicArticleImageUrl: ArticleImageUrl = (articleId, assetId) =>

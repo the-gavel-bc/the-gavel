@@ -1,6 +1,7 @@
 import { sectionHref } from "@/shared/reader/section-link/section-link";
 import Link from "next/link";
 import {
+  bylinePeople,
   publicArticleImageUrl,
   type ArticleImageUrl,
   type ReaderArticle,
@@ -17,15 +18,6 @@ const formatDate = (value: string) =>
     dateStyle: "long",
     timeZone: "America/New_York",
   }).format(new Date(value));
-
-// Credited writers in order, or the article owner when none are credited,
-// matching the byline on previews. People with an author page are links.
-const byline = (article: ReaderArticle) => {
-  const writers = article.contributors
-    .filter((person) => person.role === "writer")
-    .sort((a, b) => a.displayOrder - b.displayOrder);
-  return writers.length ? writers : [article.owner];
-};
 
 export function ArticleHeader({
   article,
@@ -54,7 +46,7 @@ export function ArticleHeader({
       <p className={styles.date}>
         <span>
           By{" "}
-          {byline(article).map((person, index) => (
+          {bylinePeople(article).map((person, index) => (
             <span key={`${person.slug ?? person.displayName}:${index}`}>
               {index > 0 && ", "}
               {person.slug ? (

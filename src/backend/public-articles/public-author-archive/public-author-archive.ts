@@ -14,7 +14,7 @@ const slugSchema = z
   .min(1)
   .max(180)
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-const profileSchema = z.strictObject({
+export const publicProfileSchema = z.strictObject({
   display_name: z.string().refine((value) => {
     const length = Array.from(value).length;
     return length > 0 && length <= 120;
@@ -26,6 +26,22 @@ const profileSchema = z.strictObject({
     .nullable(),
   photo_updated_at: z.string().nullable(),
 });
+
+export const PUBLIC_PROFILE_COLUMNS =
+  "display_name,slug,biography,photo_updated_at";
+
+export function toPublicAuthor(
+  profile: z.infer<typeof publicProfileSchema>,
+): PublicAuthor {
+  return {
+    displayName: profile.display_name,
+    slug: profile.slug,
+    biography: profile.biography,
+    photoUrl: profile.photo_updated_at
+      ? `/api/public/profiles/${profile.slug}/photo?v=${Date.parse(profile.photo_updated_at)}`
+      : null,
+  };
+}
 
 export type PublicAuthorArchiveResult =
   | Extract<PublicArchiveResult, { kind: "notFound" | "unavailable" }>
@@ -46,13 +62,13 @@ export async function getPublicAuthorArchive(
     const client = createPublicReaderClient();
     const { data, error } = await client
       .from("profiles")
-      .select("display_name,slug,biography,photo_updated_at")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .eq("slug", authorSlug)
       .eq("active", true)
       .maybeSingle();
     if (error) return { kind: "unavailable" };
     if (data === null) return { kind: "notFound" };
-    const profile = profileSchema.safeParse(data);
+    const profile = publicProfileSchema.safeParse(data);
     if (!profile.success || profile.data.slug !== authorSlug)
       return { kind: "unavailable" };
     // Readers still see the page if this fails, but search engines skip it.
@@ -60,14 +76,7 @@ export async function getPublicAuthorArchive(
       p_slug: authorSlug,
     });
     const listed = !listing.error && listing.data === true;
-    const author: PublicAuthor = {
-      displayName: profile.data.display_name,
-      slug: profile.data.slug,
-      biography: profile.data.biography,
-      photoUrl: profile.data.photo_updated_at
-        ? `/api/public/profiles/${profile.data.slug}/photo?v=${Date.parse(profile.data.photo_updated_at)}`
-        : null,
-    };
+    const author = toPublicAuthor(profile.data);
     const archive: PublicArchiveContext = {
       title: author.displayName,
       section: null,
