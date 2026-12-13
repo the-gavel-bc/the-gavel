@@ -2,6 +2,7 @@ import "server-only";
 import type { Metadata } from "next";
 import { getServerEnv } from "@/backend/infrastructure/env/server/server";
 import { isDraftUuid } from "@/shared/articles/draft-contract/draft-contract";
+import { bylinePeople } from "@/shared/reader/reader-article/reader-article";
 import type { PublicArticle } from "@/backend/public-articles/public-article/public-article";
 import type { PublicArchiveResult } from "@/backend/public-articles/public-archive/public-archive";
 import type { PublicAuthorArchiveResult } from "@/backend/public-articles/public-author-archive/public-author-archive";
@@ -127,10 +128,8 @@ export function publicArticleMetadata(article: PublicArticle): Metadata {
   });
   if (!result.openGraph) return result;
   const origin = getServerEnv().SITE_URL;
-  const profiles: { displayName: string; slug: string | null }[] = [
-    { displayName: article.owner.displayName, slug: article.owner.slug },
-    ...article.contributors.filter((person) => person.role === "writer"),
-  ];
+  // Only the people in the byline, never an owner who is not credited.
+  const profiles = bylinePeople(article);
   const seen = new Set<string>();
   const authors: { name: string; url: string }[] = [];
   for (const person of profiles) {

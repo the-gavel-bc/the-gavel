@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getEditorialArticlePreview } from "@/backend/articles/article-preview/article-preview";
 import { getCurrentAccess } from "@/backend/auth/access/access";
 import { excludedMetadata } from "@/backend/reader/public-metadata/public-metadata";
+import { getBylineAuthors } from "@/backend/public-articles/byline-authors/byline-authors";
 import { ReaderArticleFrame } from "@/frontend/features/reader/components/reader-article-frame/reader-article-frame";
 import { ReaderSurface } from "@/frontend/features/reader/components/reader-layout/reader-layout";
 import { isDraftUuid } from "@/shared/articles/draft-contract/draft-contract";
@@ -46,12 +47,14 @@ export default async function EditorialPreviewPage({
         </main>
       </ReaderSurface>
     );
+  const authors = await getBylineAuthors(result.article);
   return (
     <ReaderSurface>
       <main>
         <ReaderArticleFrame
           article={result.article}
           related={[]}
+          authors={authors}
           imageUrl={privateImageUrl}
           preview={{
             banner: (

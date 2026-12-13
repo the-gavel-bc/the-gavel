@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { PublicAuthor } from "@/shared/reader/author/author";
 import type { PublicArticleCard } from "@/shared/reader/article-card/article-card";
 import type {
   ArticleImageUrl,
@@ -13,11 +14,13 @@ import styles from "./reader-article-frame.module.css";
 export function ReaderArticleFrame({
   article,
   related,
+  authors,
   imageUrl,
   preview,
 }: {
   article: ReaderArticle;
   related: PublicArticleCard[];
+  authors?: PublicAuthor[];
   imageUrl?: ArticleImageUrl;
   preview?: {
     banner: ReactNode;
@@ -63,6 +66,7 @@ export function ReaderArticleFrame({
       <ArticleContext
         article={article}
         related={related}
+        authors={authors}
         linkTopics={!preview}
       />
     </div>

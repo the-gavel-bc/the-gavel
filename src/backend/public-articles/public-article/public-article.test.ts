@@ -59,52 +59,23 @@ const article = {
 
 describe("getPublicArticle", () => {
   beforeEach(() => vi.resetAllMocks());
-  it("adds the owner's photo URL when they have a photo", async () => {
-    mocks.photoAt = "2026-11-01T00:00:00+00:00";
-    mocks.rpc.mockResolvedValue({ data: { kind: "ok", article }, error: null });
-    const result = await getPublicArticle("public-story");
-    mocks.photoAt = null;
-    expect(result.kind === "ok" && result.article.owner.photoUrl).toBe(
-      `/api/public/profiles/writer/photo?v=${Date.parse("2026-11-01T00:00:00+00:00")}`,
-    );
-  });
-
-  it("uses the photo timestamp returned with the article and skips the profile read", async () => {
-    const at = "2026-11-01T00:00:00+00:00";
+  it("drops the owner's photo timestamp without a profile read", async () => {
     mocks.rpc.mockResolvedValue({
       data: {
         kind: "ok",
         article: {
           ...article,
-          owner: { ...article.owner, photoUpdatedAt: at },
+          owner: {
+            ...article.owner,
+            photoUpdatedAt: "2026-11-01T00:00:00+00:00",
+          },
         },
       },
       error: null,
     });
     const result = await getPublicArticle("public-story");
     expect(mocks.from).not.toHaveBeenCalled();
-    expect(result.kind === "ok" && result.article.owner).toEqual({
-      ...article.owner,
-      photoUrl: `/api/public/profiles/writer/photo?v=${Date.parse(at)}`,
-    });
-  });
-
-  it("shows no photo when the returned timestamp is null", async () => {
-    mocks.rpc.mockResolvedValue({
-      data: {
-        kind: "ok",
-        article: {
-          ...article,
-          owner: { ...article.owner, photoUpdatedAt: null },
-        },
-      },
-      error: null,
-    });
-    const result = await getPublicArticle("public-story");
-    expect(mocks.from).not.toHaveBeenCalled();
-    expect(result.kind === "ok" && result.article.owner.photoUrl).toBe(
-      undefined,
-    );
+    expect(result.kind === "ok" && result.article.owner).toEqual(article.owner);
   });
 
   it("returns validated public detail", async () => {
