@@ -150,6 +150,31 @@ test("member links open escaped biographies and one-off credits stay unlinked", 
     ),
   ).toBe(true);
 });
+test("the end of an article describes the byline, never an uncredited owner", async ({
+  page,
+}) => {
+  const about = (name: string) =>
+    page.getByRole("main").getByRole("region", { name: `About ${name}` });
+  // Author B owns story 2 and has a biography, but the byline is a one-off
+  // writer with no page: no biography box at all.
+  await page.goto(`/articles/${prefix}-story-2`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("region", { name: /^About / }),
+  ).toHaveCount(0);
+  // The credited member writer's own photo-less biography box.
+  await page.goto(`/articles/${prefix}-story-1`);
+  await expect(about(`Member Writer ${project}`)).toBeVisible();
+  await expect(
+    about(`Member Writer ${project}`).getByRole("link", {
+      name: `More from Member Writer ${project}`,
+    }),
+  ).toHaveAttribute("href", `/authors/${prefix}-member`);
+  // No writer credited: the owner is the byline, so the owner is described.
+  await page.goto(`/articles/${prefix}-story-16`);
+  await expect(about("Author B")).toBeVisible();
+});
+
 test("public author pages hide inactive profiles and private stories", async ({
   page,
   context,
