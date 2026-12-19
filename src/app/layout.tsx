@@ -1,4 +1,5 @@
 import { getServerEnv } from "@/backend/infrastructure/env/server/server";
+import { ReaderAnalytics } from "@/frontend/components/site/reader-analytics/reader-analytics";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import localFont from "next/font/local";
@@ -32,9 +33,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const environment = process.env.VERCEL_ENV;
+
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {(environment === "production" || environment === "preview") && (
+          <ReaderAnalytics />
+        )}
+      </body>
     </html>
   );
 }

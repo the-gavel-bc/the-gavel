@@ -88,6 +88,12 @@ Public pages are dynamic because of the per-request nonce CSP, and each view cos
 
 ## Monitoring
 
+The root layout loads Vercel Web Analytics on Preview and Production deployments using the `VERCEL_ENV` system variable. It excludes sign-in, account access, and dashboard routes from page views and removes query strings and fragments from public page-view URLs.
+
+1. Confirm the [Boston College analytics decision](product-requirements.md#client-questions-to-confirm-before-launch) before turning on production collection.
+2. In the `the-gavel` Vercel project, open **Analytics** and enable Web Analytics if needed. Confirm that System Environment Variables are available to deployments.
+3. Deploy through the normal release workflow. Visit the deployment and navigate from the homepage to an article. Check for successful `/view` requests to the Vercel Analytics endpoint and confirm that page views appear in the project’s **Analytics** tab. When requests are missing, check content blockers and the browser console. See the [Vercel Web Analytics quickstart](https://vercel.com/docs/analytics/quickstart).
+
 Monitoring status: `GET /api/health` (since 2026-11-28) returns 200 when the app can read its database and 503 otherwise, with no data and no secret; no external uptime monitor or error tracker is connected to it yet, which is a decision for the owner (see R-14 in the [2026-11-27 review](code-reviews/REVIEW-REPORT-2026-11-27.md)). A refused scheduled job and a missing or short `CRON_SECRET` in production now write one log line each (no secret values), visible in Vercel logs; startup still succeeds so the public site stays up.
 
 Monitor application errors, function failures, authentication anomalies, permission failures, publication/admin activity, suspicious uploads, database health, storage use, traffic/firewall events, and spending thresholds. Persist logs long enough to investigate incidents without logging secrets or article drafts unnecessarily.
