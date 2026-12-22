@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { contactMailto } from "@/shared/reader/contact-link/contact-link";
 import Link from "next/link";
 import type { PublicSiteInformation } from "@/shared/reader/site-navigation/site-navigation";
 import illustration from "@/frontend/assets/brand/letters-illustration.jpg";
 import { ReaderImage } from "@/frontend/components/reader-image/reader-image";
+import { StayConnected } from "@/frontend/components/site/social-links/social-links";
 import styles from "./site-information.module.css";
 export function SiteInformationPage({
   page,
@@ -28,6 +28,50 @@ export function SiteInformationPage({
     ? "Our mission"
     : "How to Submit to The Gavel’s Letter to the Editor";
   const href = about ? "/about" : "/letters/how-to-submit";
+  const copy =
+    information === null ? (
+      <section
+        className={styles.unavailable}
+        aria-labelledby="information-unavailable"
+      >
+        <h2 id="information-unavailable">
+          Information temporarily unavailable
+        </h2>
+        <p>Please try again in a moment.</p>
+        <Link href={href} prefetch={false}>
+          Try again
+        </Link>
+      </section>
+    ) : (
+      // The letter form introduces itself when instructions are unset.
+      (about || text?.trim()) && (
+        <section aria-labelledby="information-copy">
+          <h2 id="information-copy">{heading}</h2>
+          {text?.trim() ? (
+            text
+              .split(/\n[\t ]*\n/u)
+              .filter((paragraph) => paragraph.trim())
+              .map((paragraph, index) => (
+                <p className={styles.prose} key={index}>
+                  {paragraph}
+                </p>
+              ))
+          ) : (
+            <p>Our mission statement is not available yet.</p>
+          )}
+        </section>
+      )
+    );
+  const navigation = (
+    <nav aria-label="Publication information">
+      <Link prefetch={false} href={about ? "/letters/how-to-submit" : "/about"}>
+        {about ? "How to Submit" : "About The Gavel"}
+      </Link>
+      <Link prefetch={false} href="/">
+        Home
+      </Link>
+    </nav>
+  );
   return (
     <article
       className={about ? styles.page : `${styles.page} ${styles.letters}`}
@@ -35,16 +79,26 @@ export function SiteInformationPage({
       {about ? (
         <>
           <h1>{title}</h1>
-          {aboutImage && (
-            <ReaderImage
-              className={styles.aboutImage}
-              src={aboutImage.url}
-              width={1600}
-              height={900}
-              alt={aboutImage.alt}
-              decoding="async"
-            />
-          )}
+          <div className={styles.aboutLayout}>
+            {copy}
+            <div className={styles.aboutAside}>
+              {aboutImage && (
+                <ReaderImage
+                  className={styles.aboutImage}
+                  src={aboutImage.url}
+                  width={1600}
+                  height={900}
+                  alt={aboutImage.alt}
+                  decoding="async"
+                />
+              )}
+              <StayConnected
+                information={information ?? undefined}
+                variant="panel"
+              />
+            </div>
+            {navigation}
+          </div>
         </>
       ) : (
         <>
@@ -60,72 +114,11 @@ export function SiteInformationPage({
             height={illustration.height}
             alt="A laptop showing a letter that begins “Dear @BCgavel”"
           />
+          {copy}
+          {children}
+          {navigation}
         </>
       )}
-      {information === null ? (
-        <section aria-labelledby="information-unavailable">
-          <h2 id="information-unavailable">
-            Information temporarily unavailable
-          </h2>
-          <p>Please try again in a moment.</p>
-          <Link href={href} prefetch={false}>
-            Try again
-          </Link>
-        </section>
-      ) : (
-        <>
-          {/* The form has its own introduction, so unset instructions are left out. */}
-          {(about || text?.trim()) && (
-            <section aria-labelledby="information-copy">
-              <h2 id="information-copy">{heading}</h2>
-              {text?.trim() ? (
-                text
-                  .split(/\n[\t ]*\n/u)
-                  .filter((paragraph) => paragraph.trim())
-                  .map((paragraph, index) => (
-                    <p className={styles.prose} key={index}>
-                      {paragraph}
-                    </p>
-                  ))
-              ) : (
-                <p>Our mission statement is not available yet.</p>
-              )}
-            </section>
-          )}
-          {/* The live letters page carries the email in its instructions only. */}
-          {about && (information.contactEmail || information.instagramUrl) && (
-            <section aria-labelledby="information-contact">
-              <h2 id="information-contact">Contact</h2>
-              <ul>
-                {information.contactEmail && (
-                  <li>
-                    <a href={contactMailto(information.contactEmail)}>
-                      {information.contactEmail}
-                    </a>
-                  </li>
-                )}
-                {information.instagramUrl && (
-                  <li>
-                    <a href={information.instagramUrl}>Instagram</a>
-                  </li>
-                )}
-              </ul>
-            </section>
-          )}
-        </>
-      )}
-      {children}
-      <nav aria-label="Publication information">
-        <Link
-          prefetch={false}
-          href={about ? "/letters/how-to-submit" : "/about"}
-        >
-          {about ? "How to Submit" : "About The Gavel"}
-        </Link>
-        <Link prefetch={false} href="/">
-          Home
-        </Link>
-      </nav>
     </article>
   );
 }

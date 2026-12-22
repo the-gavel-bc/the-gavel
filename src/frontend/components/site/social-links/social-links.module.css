@@ -1,23 +1,46 @@
 /* Soft-blue band across the page, as in the demo. */
-.connect {
+.band {
   margin-inline: calc(50% - 50vw);
   padding: clamp(2.5rem, 5vw, 3.5rem) 1rem;
   text-align: center;
   border-block: 1px solid var(--reader-line, #e3e6ee);
   background: var(--reader-soft, #eef2fc);
 }
-.connect h2 {
+.band h2 {
   margin: 0 0 1.5rem;
   font: 700 clamp(2rem, 4vw, 3.25rem)/1.15 var(--reader-display, Georgia);
 }
-.connect ul {
+.band ul,
+.panel ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 1rem;
+}
+.band ul {
+  justify-content: center;
+}
+.panel {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--reader-line);
+  border-radius: var(--reader-radius);
+  background: var(--reader-soft);
+}
+.panel h2 {
+  margin: 0 0 1rem;
+  font: 700 1.625rem/1.2 var(--reader-display);
+}
+.panel ul {
+  gap: 0.75rem;
+}
+.panel li {
+  min-width: 0;
+  max-width: 100%;
+}
+.emailRow {
+  flex-basis: 100%;
 }
 .pill {
   display: inline-flex;
@@ -33,6 +56,22 @@
 .pill svg {
   width: 1.4em;
   height: 1.4em;
+  flex-shrink: 0;
+}
+.email {
+  max-width: 100%;
+  background: var(--reader-blue);
+}
+.email span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 35rem) {
+  .panel ul {
+    gap: 0.5rem;
+  }
+  .panel .pill {
+    padding-inline: 0.75rem;
+  }
 }
 .pill {
   transition:

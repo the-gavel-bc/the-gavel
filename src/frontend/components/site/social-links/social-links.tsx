@@ -1,9 +1,11 @@
 import type { ComponentType } from "react";
+import { contactMailto } from "@/shared/reader/contact-link/contact-link";
 import type { PublicSiteInformation } from "@/shared/reader/site-navigation/site-navigation";
 import {
   FacebookIcon,
   InstagramIcon,
   LinkedInIcon,
+  MailIcon,
   SpotifyIcon,
 } from "../site-icons/site-icons";
 import styles from "./social-links.module.css";
@@ -48,15 +50,29 @@ export function socialLinks(information?: PublicSiteInformation): Social[] {
 
 export function StayConnected({
   information,
+  variant = "band",
 }: {
   information?: PublicSiteInformation;
+  variant?: "band" | "panel";
 }) {
   const links = socialLinks(information);
-  if (!links.length) return null;
+  const email = variant === "panel" ? information?.contactEmail : null;
+  if (!email && !links.length) return null;
   return (
-    <section className={styles.connect} aria-labelledby="stay-connected-title">
+    <section className={styles[variant]} aria-labelledby="stay-connected-title">
       <h2 id="stay-connected-title">Stay Connected</h2>
       <ul>
+        {email && (
+          <li className={styles.emailRow}>
+            <a
+              className={`${styles.pill} ${styles.email}`}
+              href={contactMailto(email)}
+            >
+              <MailIcon />
+              <span>{email}</span>
+            </a>
+          </li>
+        )}
         {links.map(({ key, label, href, Icon }) => (
           <li key={key}>
             <a className={`${styles.pill} ${styles[key]}`} href={href}>

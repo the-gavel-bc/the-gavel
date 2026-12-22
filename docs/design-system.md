@@ -137,6 +137,7 @@ From the [reader refresh plan](superpowers/plans/2026-11-13-reader-refresh.md), 
   - Search is an icon that expands into a field. Without JavaScript the menu stays in flow and an empty search opens the search page.
 - **Article:** a navy (`#1f2380`) scroll-driven reading progress bar, a section kicker, sans metadata, topic chips, a soft author card and a Keep reading block.
 - **Archives and pages:**
+  - About pairs the mission with the optional newsroom photo and the homepage's Stay Connected buttons. The photo and contacts follow the mission on narrow screens. The About panel also shows the configured newsroom email.
   - Archive headings use uppercase crumbs, a large title and a 2px ink rule.
   - Chips and pagination are pill controls.
   - Stay Connected is a soft-blue band.

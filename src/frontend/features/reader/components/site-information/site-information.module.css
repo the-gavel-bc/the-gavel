@@ -1,5 +1,5 @@
 .page {
-  width: min(100%, 52rem);
+  width: min(100%, 76rem);
   margin-inline: auto;
   padding: 2rem 1rem 3rem;
   overflow-wrap: anywhere;
@@ -7,11 +7,11 @@
 .page h1 {
   font: 700 clamp(2.25rem, 5vw, 3.25rem)/1.1 var(--reader-display);
 }
-.page h2 {
-  margin-top: 2.5rem;
+.aboutLayout > section h2 {
+  margin: 0;
   font: 700 1.625rem/1.3 var(--reader-display);
 }
-.page section {
+.letters section {
   margin-block: 2rem;
 }
 .page p {
@@ -21,11 +21,13 @@
 .prose {
   white-space: pre-line;
 }
-.page ul {
+.letters ul {
   list-style: none;
   padding: 0;
 }
-.page a {
+.aboutLayout > nav a,
+.unavailable a,
+.letters a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -40,7 +42,9 @@
     background var(--reader-fast) var(--reader-ease),
     color var(--reader-fast) var(--reader-ease);
 }
-.page a:hover {
+.aboutLayout > nav a:hover,
+.unavailable a:hover,
+.letters a:hover {
   background: var(--reader-blue);
   color: #fff;
 }
@@ -96,6 +100,47 @@
 .letters .prose,
 .letters section {
   max-width: 46rem;
+}
+.page:not(.letters) h1 {
+  margin: 0 0 clamp(1.5rem, 4vw, 2.75rem);
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--reader-ink);
+}
+.aboutLayout {
+  display: grid;
+  gap: 1.5rem clamp(1.5rem, 4vw, 3rem);
+}
+.aboutLayout > nav {
+  margin-top: 0;
+  align-self: start;
+}
+.aboutLayout > section {
+  min-width: 0;
+  max-width: 44rem;
+}
+.aboutLayout p {
+  color: var(--reader-muted);
+}
+.aboutLayout p:last-child {
+  margin-bottom: 0;
+}
+.aboutAside {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.aboutAside:empty {
+  display: none;
+}
+@media (min-width: 56rem) {
+  .aboutLayout:has(> .aboutAside:not(:empty)) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: min-content 1fr;
+  }
+  .aboutAside:not(:empty) {
+    grid-area: 1 / 2 / span 2;
+  }
 }
 .aboutImage {
   display: block;
