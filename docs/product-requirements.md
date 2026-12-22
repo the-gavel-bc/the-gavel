@@ -141,7 +141,7 @@ Approved by the owner on 2026-11-30 and no longer deferred. All four parts are l
 - Confirm `Outside of BC` versus `Off Campus` as the final Features category label.
 - Which initial News categories should be created?
 - Which newsletter provider should be integrated after the MVP?
-- What analytics service, if any, is permitted by Boston College?
+- Does Boston College permit [Vercel Web Analytics](deployment.md#monitoring) for the public reader site?
 - Who will own the domain, DNS, GitHub, Vercel, Supabase, Google OAuth, and billing accounts?
 - Confirm production contact email, mission text, and social URLs.
 - What Boston College privacy, branding, accessibility, records, or security policies apply?
