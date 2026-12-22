@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { SiteInformationPage } from "./site-information";
 const information = {
@@ -36,7 +36,7 @@ it("shows the live letters page: banner title, illustration, heading and instruc
   ).toBeInTheDocument();
   expect(screen.getByText("Include your name.")).toBeVisible();
   // Contact links live in the footer; the live letters page has none here.
-  expect(screen.queryByRole("region", { name: "Contact" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Stay Connected" })).toBeNull();
   expect(screen.queryByRole("form")).toBeNull();
 });
 it.each(["about", "submission"] as const)(
@@ -60,7 +60,7 @@ it.each(["about", "submission"] as const)(
     expect(screen.queryAllByText(/not available yet/)).toHaveLength(
       page === "about" ? 1 : 0,
     );
-    expect(screen.queryByRole("heading", { name: "Contact" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Stay Connected" })).toBeNull();
     expect(
       screen.queryByText(/2009|bcgavel@gmail.com|Staff|History/),
     ).toBeNull();
@@ -89,18 +89,45 @@ it("retains long Unicode copy without truncation", () => {
   );
   expect(screen.getByText(mission).textContent).toBe(mission);
 });
-it("keeps configured safe contact destinations on the About page", () => {
-  render(<SiteInformationPage page="about" information={information} />);
+it("groups email with the configured homepage social links on About", () => {
+  const spotifyUrl = "https://open.spotify.com/show/123";
+  const facebookUrl = "https://www.facebook.com/thegavel/";
+  const { rerender } = render(
+    <SiteInformationPage
+      page="about"
+      information={{ ...information, spotifyUrl, facebookUrl }}
+    />,
+  );
+  const contact = within(
+    screen.getByRole("region", { name: "Stay Connected" }),
+  );
   expect(
-    screen.getByRole("link", { name: "desk?letters@bc.edu" }),
+    contact.getByRole("link", { name: "desk?letters@bc.edu" }),
   ).toHaveAttribute("href", "mailto:desk%3Fletters@bc.edu");
-  expect(screen.getByRole("link", { name: "Instagram" })).toHaveAttribute(
+  expect(contact.getByRole("link", { name: "Instagram" })).toHaveAttribute(
     "href",
     information.instagramUrl,
   );
+  expect(contact.getByRole("link", { name: "Spotify" })).toHaveAttribute(
+    "href",
+    spotifyUrl,
+  );
+  expect(contact.getByRole("link", { name: "Facebook" })).toHaveAttribute(
+    "href",
+    facebookUrl,
+  );
+  expect(contact.queryByRole("link", { name: "LinkedIn" })).toBeNull();
+  rerender(
+    <SiteInformationPage
+      page="about"
+      information={{ ...information, spotifyUrl, facebookUrl: null }}
+    />,
+  );
+  expect(contact.queryByRole("link", { name: "Facebook" })).toBeNull();
+  expect(contact.getByRole("link", { name: "Spotify" })).toBeVisible();
 });
 
-it("shows the About image under the title only when one is set", () => {
+it("renders the configured About image with its alt text", () => {
   const { rerender } = render(
     <SiteInformationPage
       page="about"

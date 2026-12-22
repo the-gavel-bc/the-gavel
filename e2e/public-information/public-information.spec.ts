@@ -87,6 +87,10 @@ test(
       await page.goto("/about");
       const main = page.getByRole("main");
       const mission = main.getByRole("region", { name: "Our mission" });
+      const contact = main.getByRole("region", { name: "Stay Connected" });
+      const navigation = main.getByRole("navigation", {
+        name: "Publication information",
+      });
       await expect(mission.locator("p")).toHaveCount(2);
       expect(
         await mission
@@ -95,11 +99,38 @@ test(
           .evaluate((p) => getComputedStyle(p).whiteSpace),
       ).toBe("pre-line");
       await expect(
-        main.getByRole("link", { name: "desk?letters@bc.edu" }),
+        contact.getByRole("link", { name: "desk?letters@bc.edu" }),
       ).toHaveAttribute("href", "mailto:desk%3Fletters@bc.edu");
-      await expect(
-        main.getByRole("link", { name: "Instagram" }),
-      ).toHaveAttribute("href", "https://www.instagram.com/synthetic_gavel/");
+      const instagram = contact.getByRole("link", { name: "Instagram" });
+      await expect(instagram).toHaveAttribute(
+        "href",
+        "https://www.instagram.com/synthetic_gavel/",
+      );
+      await instagram.focus();
+      await expectVisibleFocus(instagram);
+      const narrowMission = (await mission.boundingBox())!;
+      const narrowContact = (await contact.boundingBox())!;
+      expect(narrowContact.y).toBeGreaterThanOrEqual(
+        narrowMission.y + narrowMission.height,
+      );
+      expect((await navigation.boundingBox())!.y).toBeGreaterThanOrEqual(
+        narrowContact.y + narrowContact.height,
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const wideMission = (await mission.boundingBox())!;
+      const wideContact = (await contact.boundingBox())!;
+      expect(wideContact.x).toBeGreaterThanOrEqual(
+        wideMission.x + wideMission.width,
+      );
+      expect(wideContact.y).toBe(wideMission.y);
+      expect((await navigation.boundingBox())!.x).toBe(wideMission.x);
+      await page.setViewportSize({ width: 320, height: 900 });
       await page.goto("/letters/how-to-submit");
       await expect(main.getByText("Longword".repeat(400))).toBeVisible();
       expect(
@@ -120,7 +151,7 @@ test(
           about ? 1 : 0,
         );
         await expect(
-          main.getByRole("heading", { name: "Contact" }),
+          main.getByRole("region", { name: "Stay Connected" }),
         ).toHaveCount(0);
         // The form works without copy, so only About is left out of search.
         await expect(
@@ -140,7 +171,7 @@ test(
         );
         await expect(main.getByText("bad@")).toHaveCount(0);
         await expect(
-          main.getByRole("heading", { name: "Contact" }),
+          main.getByRole("region", { name: "Stay Connected" }),
         ).toHaveCount(0);
         await expect(main.locator("script")).toHaveCount(0);
       }
