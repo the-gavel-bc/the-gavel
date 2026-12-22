@@ -29,6 +29,10 @@ it("resolves empty active archives distinctly from missing or unavailable catalo
     items: [],
     archive: { title: "News", href: "/sections/news" },
   });
+  expect(mocks.list).toHaveBeenLastCalledWith({
+    scope: { kind: "section", slug: "news" },
+    limit: 13,
+  });
   expect(await getPublicArchive("section", "missing", "")).toEqual({
     kind: "notFound",
   });
@@ -108,7 +112,7 @@ it("maps letters through the stable section slug even with a different label", a
   });
   expect(mocks.list).toHaveBeenCalledExactlyOnceWith({
     scope: { kind: "section", slug: "letter-to-the-editor" },
-    limit: 12,
+    limit: 13,
   });
   expect(
     await getPublicArchive("section", "letter-to-the-editor", ""),
