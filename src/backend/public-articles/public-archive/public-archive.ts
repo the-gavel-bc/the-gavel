@@ -74,7 +74,8 @@ export async function getPublicArchive(
     scope: category
       ? { kind: "category", section: section.slug, category: category.slug }
       : { kind: "section", slug: section.slug },
-    limit: 12,
+    // The first section or Letters page uses one story outside the grid as a lead.
+    limit: !category && cursor === undefined ? 13 : 12,
     ...(cursor === undefined ? {} : { cursor }),
   });
   if (result.kind !== "ok")

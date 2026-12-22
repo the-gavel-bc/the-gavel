@@ -65,7 +65,7 @@ test.beforeAll(({}, info) => {
       '{"format":"gavel-draft","version":1,"document":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Synthetic archive article body."}]}]}}'::jsonb,
       case n when 15 then 'draft'::public.article_status when 16 then 'archived'::public.article_status else 'published'::public.article_status end,
       case when n!=15 then '2026-11-10T00:00:00Z'::timestamptz+n*interval '1 second' else null end,
-      case when n=16 then now() else null end from generate_series(1,${project === "desktop" ? 17 : 16}) n;
+      case when n=16 then now() else null end from generate_series(0,${project === "desktop" ? 17 : 16}) n;
     insert into public.article_categories(article_id,section_id,category_id)
       select id,section_id,case when slug='${prefix}-story-14' then '${id(202)}'::uuid else '${id(201)}'::uuid end from public.articles where slug like '${prefix}-story-%' and section_id in ('${id(101)}','${id(102)}');`);
   installed = true;
@@ -89,10 +89,24 @@ test("archives paginate natively and bind equal category slugs to the selected s
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(
     `Archive News ${project}`,
   );
-  await expect(main.getByRole("article")).toHaveCount(12);
+  await expect(main.getByRole("article")).toHaveCount(13);
   await expect(
     main.getByRole("link", { name: `${prefix} story 13`, exact: true }),
   ).toHaveCount(1);
+  const last = main.getByRole("link", {
+    name: `${prefix} story 0`,
+    exact: true,
+  });
+  await expect(main.getByRole("article").last()).toContainText(
+    `${prefix} story 1`,
+  );
+  await expect(last).toHaveCount(0);
+  const older = main.getByRole("link", { name: "Load more articles" });
+  await older.click();
+  await expect(main.getByRole("article")).toHaveCount(14);
+  await expect(last).toHaveCount(1);
+  await expect(last).toBeFocused();
+  await expect(older).toHaveCount(0);
   const chip = main
     .getByRole("navigation", { name: "Categories" })
     .getByRole("link", { name: `Campus news ${project}` });
@@ -102,7 +116,6 @@ test("archives paginate natively and bind equal category slugs to the selected s
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(
     `Campus news ${project}`,
   );
-  const older = main.getByRole("link", { name: "Load more articles" });
   const cursor = new URL(
     (await older.getAttribute("href"))!,
     page.url(),
@@ -110,7 +123,7 @@ test("archives paginate natively and bind equal category slugs to the selected s
   // With JavaScript the next batch joins the same grid and the address
   // becomes the shareable cursor page.
   await older.click();
-  await expect(main.getByRole("article")).toHaveCount(13);
+  await expect(main.getByRole("article")).toHaveCount(14);
   await expect(
     main.getByRole("link", { name: "Load more articles" }),
   ).toHaveCount(0);
@@ -119,7 +132,7 @@ test("archives paginate natively and bind equal category slugs to the selected s
   ).toBeVisible();
   await expect(page).toHaveURL(/cursor=/);
   await page.reload();
-  await expect(main.getByRole("article")).toHaveCount(1);
+  await expect(main.getByRole("article")).toHaveCount(2);
   await main.getByRole("link", { name: "Newest articles" }).click();
   await expect(main.getByRole("article")).toHaveCount(12);
   await page.goto(
@@ -157,7 +170,7 @@ test("archives enforce public visibility, real scope404, empty/recovery states a
   const main = page.getByRole("main");
   await setLocalSession(context, 2);
   await page.goto(`/sections/${news}`);
-  await expect(main.getByRole("article")).toHaveCount(12);
+  await expect(main.getByRole("article")).toHaveCount(13);
   for (const n of [15, 16])
     await expect(
       main.getByText(`${prefix} story ${n}`, { exact: true }),
@@ -189,11 +202,11 @@ test("archives enforce public visibility, real scope404, empty/recovery states a
   try {
     const reader = await nojs.newPage();
     const response = await reader.goto(
-      new URL(`/sections/${news}/categories/campus`, page.url()).href,
+      new URL(`/sections/${news}`, page.url()).href,
     );
     expect(response?.headers()["cache-control"]).toContain("no-store");
     const content = reader.getByRole("main");
-    await expect(content.getByRole("article")).toHaveCount(12);
+    await expect(content.getByRole("article")).toHaveCount(13);
     expect(
       await reader.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -202,7 +215,7 @@ test("archives enforce public visibility, real scope404, empty/recovery states a
     await content.getByRole("link", { name: "Load more articles" }).click();
     await expect(content.getByRole("article")).toHaveCount(1);
     await content
-      .getByRole("link", { name: `${prefix} story 1`, exact: true })
+      .getByRole("link", { name: `${prefix} story 0`, exact: true })
       .click();
     await expect(
       content.getByText("Synthetic archive article body."),
