@@ -117,6 +117,9 @@ test("administrator tabs resolve conflicting published edits without changing pu
     slug: before.slug,
     published_at: before.published_at,
   });
+  const publicPage = await page.request.get(`/articles/${before.slug}`);
+  expect(publicPage.status()).toBe(200);
+  expect(await publicPage.text()).toContain("Recovered published edit");
 });
 
 test("archived article remains read only", async ({ context, page }) => {
@@ -142,6 +145,7 @@ test("published photo stays private until attached and replacement updates publi
   try {
     const reader = await publicContext.newPage();
     const slug = fixture.article(20).article.slug;
+    let previousImageUrl: string | undefined;
     for (const [color, alt] of [
       ["#bd222c", "Published baseline photo"],
       ["#2244cc", "Published replacement photo"],
@@ -179,6 +183,13 @@ test("published photo stays private until attached and replacement updates publi
       await expect(
         page.getByText("Image attached.", { exact: true }),
       ).toBeVisible();
+      if (previousImageUrl) {
+        const replaced = await publicContext.request.get(previousImageUrl);
+        expect(replaced.status()).toBe(404);
+        expect(replaced.headers()["cache-control"]).toBe("private, no-store");
+        expect(replaced.headers()["vercel-cdn-cache-control"]).toBeUndefined();
+      }
+      previousImageUrl = `/api/public/articles/${articleId}/media/${assetId}`;
       await reader.goto(`/articles/${slug}`);
       const image = reader.getByRole("img", { name: alt, exact: true });
       await expect(image).toBeVisible();
@@ -237,7 +248,10 @@ test("phones load a resized published photo; unpublished variants stay private",
     ).toBeVisible();
     const variant = `/api/public/articles/${articleId}/media/${assetId}?w=480`;
     // Resizing never bypasses publication: an unattached upload stays private.
-    expect((await reader.request.get(variant)).status()).toBe(404);
+    const unattached = await reader.request.get(variant);
+    expect(unattached.status()).toBe(404);
+    expect(unattached.headers()["cache-control"]).toBe("private, no-store");
+    expect(unattached.headers()["vercel-cdn-cache-control"]).toBeUndefined();
     await page
       .getByLabel("Alt text and caption", { exact: true })
       .fill("Wide photo");
@@ -251,8 +265,19 @@ test("phones load a resized published photo; unpublished variants stay private",
 
     const ok = await reader.request.get(variant);
     expect(ok.status()).toBe(200);
-    expect(ok.headers()["cache-control"]).toContain("max-age=300");
+    expect(ok.headers()["cache-control"]).toBe(
+      "public, max-age=300, must-revalidate, immutable",
+    );
+    expect(ok.headers()["vercel-cdn-cache-control"]).toBe(
+      "public, max-age=300",
+    );
     expect((await sharp(await ok.body()).metadata()).width).toBe(480);
+    const repeat = await reader.request.get(variant);
+    expect(repeat.status()).toBe(200);
+    expect(repeat.headers()["vercel-cdn-cache-control"]).toBe(
+      "public, max-age=300",
+    );
+    expect(await repeat.body()).toEqual(await ok.body());
     expect(
       (
         await reader.request.get(
@@ -270,7 +295,30 @@ test("phones load a resized published photo; unpublished variants stay private",
       .poll(() =>
         image.evaluate((element) => (element as HTMLImageElement).currentSrc),
       )
-      .toContain("?w=960");
+      .toBe(
+        new URL(
+          `/api/public/articles/${articleId}/media/${assetId}?w=960`,
+          tab.url(),
+        ).href,
+      );
+
+    await page.getByRole("button", { name: "Archive article" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Archive", exact: true })
+      .click();
+    await expect(
+      page.getByText("This article is archived. Editing is unavailable."),
+    ).toBeVisible();
+    const archived = await reader.request.get(variant);
+    expect(archived.status()).toBe(404);
+    expect(archived.headers()["cache-control"]).toBe("private, no-store");
+    expect(archived.headers()["vercel-cdn-cache-control"]).toBeUndefined();
+    expect(
+      (
+        await tab.goto(`/articles/${fixture.article(20).article.slug}`)
+      )?.status(),
+    ).toBe(404);
   } finally {
     await reader.close();
   }

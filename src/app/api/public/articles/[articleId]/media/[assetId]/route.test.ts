@@ -19,7 +19,10 @@ it("caches successful images for five minutes without stale extensions", async (
   );
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe(
-    "public, max-age=300, s-maxage=300, must-revalidate, proxy-revalidate",
+    "public, max-age=300, must-revalidate, immutable",
+  );
+  expect(response.headers.get("vercel-cdn-cache-control")).toBe(
+    "public, max-age=300",
   );
   expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   expect(response.headers.get("content-type")).toBe("image/webp");
@@ -37,6 +40,9 @@ it("HEAD performs the same authorization but returns no body", async () => {
   expect(response.status).toBe(200);
   expect(await response.text()).toBe("");
   expect(response.headers.get("content-length")).toBe("3");
+  expect(response.headers.get("vercel-cdn-cache-control")).toBe(
+    "public, max-age=300",
+  );
 });
 it("missing and failed responses never enter caches", async () => {
   for (const [kind, status] of [
@@ -47,6 +53,7 @@ it("missing and failed responses never enter caches", async () => {
     const response = await GET(new Request("https://example.com"), context);
     expect(response.status).toBe(status);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.has("vercel-cdn-cache-control")).toBe(false);
   }
 });
 it("resizes to an allowed width after the original passes its checks", async () => {
@@ -69,7 +76,10 @@ it("resizes to an allowed width after the original passes its checks", async () 
   );
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe(
-    "public, max-age=300, s-maxage=300, must-revalidate, proxy-revalidate",
+    "public, max-age=300, must-revalidate, immutable",
+  );
+  expect(response.headers.get("vercel-cdn-cache-control")).toBe(
+    "public, max-age=300",
   );
   const body = Buffer.from(await response.arrayBuffer());
   expect((await sharp(body).metadata()).width).toBe(480);

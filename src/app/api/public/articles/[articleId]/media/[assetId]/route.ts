@@ -1,7 +1,7 @@
 import { createImageProcessingGate } from "@/backend/media/image-intake/processing-gate";
 import {
   NO_STORE,
-  PUBLIC_IMAGE_CACHE,
+  PUBLIC_ARTICLE_MEDIA_HEADERS,
 } from "@/backend/infrastructure/http/cache-control/cache-control";
 import { readPublicMedia } from "@/backend/public-media/public-media";
 import { resizePublicImage } from "@/backend/public-media/resize-public-image";
@@ -64,7 +64,7 @@ async function respond(request: Request, context: Context, head: boolean) {
       "Content-Type": "image/webp",
       "Content-Length": String(bytes.byteLength),
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": PUBLIC_IMAGE_CACHE,
+      ...PUBLIC_ARTICLE_MEDIA_HEADERS,
     },
   });
 }
